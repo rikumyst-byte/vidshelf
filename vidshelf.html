@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Vidshelf — 動画ブックマーク</title>
+<title>Vidshelf — ブックマーク</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
@@ -226,8 +226,21 @@ textarea.input { height: auto; min-height: 104px; padding: 10px 12px; line-heigh
   max-width: 1480px; margin: 0 auto; padding: 28px 28px 40px;
   display: grid; grid-template-columns: var(--shelf-w) minmax(0, 1fr); gap: 32px;
 }
-.shelf { position: sticky; top: calc(var(--topbar-h) + 28px); align-self: start; }
+.shelf {
+  position: sticky; top: calc(var(--topbar-h) + 28px); align-self: start;
+  max-height: calc(100vh - var(--topbar-h) - 48px); overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; margin-left: -4px; padding-left: 4px;
+}
 .shelf-scroll { display: flex; flex-direction: column; gap: 2px; }
+.shelf-group { display: flex; flex-direction: column; gap: 2px; }
+.row-label { display: none; }
+.fav-ico {
+  position: relative; display: grid; place-items: center; flex: none; width: 17px; height: 17px; border-radius: 4px;
+  background: var(--svc); color: #fff; font-size: 10px; font-weight: 700; line-height: 1;
+}
+.fav-ico::before { content: attr(data-l); }
+.fav-ico img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4px; object-fit: contain; background: var(--surface); }
+.hash { width: 17px; text-align: center; color: var(--faint); font-weight: 700; flex: none; }
 .shelf-item {
   display: flex; align-items: center; gap: 10px; width: 100%;
   padding: 8px 10px 8px 12px; border-radius: 8px;
@@ -268,7 +281,7 @@ textarea.input { height: auto; min-height: 104px; padding: 10px 12px; line-heigh
 /* ============================================================
    Card (grid) view
    ============================================================ */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 30px 22px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 30px 22px; }
 .item { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .item-media { position: relative; }
 .thumb-btn { position: relative; display: block; width: 100%; border-radius: 10px; }
@@ -357,6 +370,7 @@ button.cat-chip:hover { filter: brightness(.96); text-decoration: underline; tex
 }
 
 .is-new .thumb { animation: newring 1.8s var(--ease); }
+.play-glyph.ext .i { margin-left: 0; }
 tr.is-new td { animation: rowflash 1.8s ease; }
 
 /* ============================================================
@@ -381,12 +395,12 @@ tr.is-new td { animation: rowflash 1.8s ease; }
 .th-sort .i.idle { opacity: .4; }
 .c-num { width: 44px; text-align: right; color: var(--faint); font-variant-numeric: tabular-nums; font-size: 12.5px; }
 .sheet th.c-num { text-align: right; }
-.c-thumb { width: 124px; }
-.mini-thumb { position: relative; display: block; width: 112px; border-radius: 6px; }
+.c-thumb { width: 104px; }
+.mini-thumb { position: relative; display: block; width: 92px; border-radius: 6px; }
 .mini-thumb .thumb { border-radius: 6px; }
 .mini-thumb .ph span { display: none; }
 .mini-thumb .ph .i { width: 18px; height: 18px; }
-.c-title { min-width: 240px; }
+.c-title { min-width: 200px; }
 .row-title {
   font-weight: 700; text-decoration: none; line-height: 1.5;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
@@ -406,6 +420,9 @@ tr.is-new td { animation: rowflash 1.8s ease; }
 }
 .cell-select.none { background-color: var(--surface-2); color: var(--muted); }
 .cell-select option { color: var(--ink); background: var(--surface); }
+.site-link { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; white-space: nowrap; border-radius: 4px; }
+.site-link i { width: 7px; height: 7px; border-radius: 50%; background: var(--svc); flex: none; }
+.site-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ============================================================
    Empty states
@@ -482,6 +499,29 @@ dialog.modal.closing::backdrop { animation: fade-out .15s ease forwards; }
 .preview { position: relative; }
 .preview .thumb { border: 1px solid var(--line); }
 .field.needs .input { border-color: var(--warn); }
+.thumb-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.thumb-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.paste-zone {
+  min-height: 56px; padding: 10px 12px; border: 2px dashed var(--accent); border-radius: 9px;
+  font-size: 13px; color: var(--muted); background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  outline: none; overflow: hidden; -webkit-user-select: text; user-select: text;
+}
+.paste-zone:empty::before { content: "ここを長押しして「ペースト」を選んでください"; }
+.paste-zone:focus { border-style: solid; }
+.preview.drop-over .thumb { box-shadow: 0 0 0 3px var(--accent); }
+
+/* Bookmarklet dialog */
+.bm-code {
+  width: 100%; height: 92px; resize: none; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px;
+  background: var(--bg); color: var(--muted); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all;
+}
+.bm-steps { margin: 8px 0 0; padding-left: 1.4em; font-size: 14px; line-height: 1.8; }
+.bm-steps li + li { margin-top: 2px; }
+.bm-card h3 { margin: 22px 0 4px; font-size: 14px; }
+.bm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.bm-drag { cursor: grab; }
+.menu .check-mark { visibility: hidden; margin-left: auto; color: var(--ink) !important; }
+.menu [aria-checked="true"] .check-mark { visibility: visible; }
 .check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; user-select: none; }
 .check input { width: 17px; height: 17px; accent-color: var(--accent); margin: 0; }
 
@@ -629,27 +669,16 @@ body.is-dragging .drop-zone { display: grid; }
 /* ============================================================
    Responsive
    ============================================================ */
+@media (max-width: 1280px) {
+  .sheet .c-num { display: none; }
+  .sheet td, .sheet th { padding-left: 10px; padding-right: 10px; }
+}
 @media (max-width: 1100px) {
   :root { --shelf-w: 196px; }
-  .brand-sub { display: none; }
+  .brand { width: auto; }
+  .brand-sub, .seg-label { display: none; }
 }
 @media (max-width: 900px) {
-  .brand { width: auto; }
-  .layout { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 16px 16px 32px; }
-  .shelf, .main { min-width: 0; }
-  .shelf { position: static; margin: 0 -16px; }
-  .shelf-scroll { flex-direction: row; gap: 6px; overflow-x: auto; padding: 0 16px 4px; scrollbar-width: none; }
-  .shelf-scroll::-webkit-scrollbar { display: none; }
-  .shelf-head { display: none; }
-  .shelf-item, .shelf-edit {
-    width: auto; flex: none; padding: 6px 12px; border-radius: 999px;
-    border: 1px solid var(--line); background: var(--surface); font-size: 14px;
-  }
-  .shelf-edit { display: flex; border-style: dashed; }
-  .shelf-item[aria-current="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); box-shadow: none; }
-  .shelf-item[aria-current="true"] .shelf-count { color: inherit; opacity: .7; }
-  .shelf-label { overflow: visible; }
-  .list-heading { font-size: 24px; }
   .theater-body { display: flex; flex-direction: column; overflow: auto; }
   .stage { container-type: normal; flex: none; }
   .player { width: 100%; }
@@ -658,11 +687,30 @@ body.is-dragging .drop-zone { display: grid; }
   .notes textarea { min-height: 180px; flex: none; }
   .theater-card { width: 100vw; height: 100dvh; border-radius: 0; border: 0; }
 }
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 16px 16px 32px; }
+  .shelf, .main { min-width: 0; }
+  .shelf { position: static; margin: 0 -16px; padding: 0; max-height: none; overflow: visible; }
+  .shelf-scroll { gap: 8px; }
+  .shelf-group { flex-direction: row; align-items: center; gap: 6px; overflow-x: auto; padding: 0 16px 2px; scrollbar-width: none; }
+  .shelf-group::-webkit-scrollbar { display: none; }
+  .shelf-head { display: none; }
+  .row-label { display: block; flex: none; font-size: 12px; font-weight: 700; color: var(--faint); margin-right: 2px; }
+  .shelf-item, .shelf-edit {
+    width: auto; flex: none; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); font-size: 14px;
+  }
+  .shelf-edit { display: flex; border-style: dashed; }
+  .shelf-item[aria-current="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); box-shadow: none; }
+  .shelf-item[aria-current="true"] .shelf-count, .shelf-item[aria-current="true"] .hash { color: inherit; opacity: .7; }
+  .shelf-label { overflow: visible; }
+  .list-heading { font-size: 24px; }
+}
 @media (max-width: 640px) {
   .topbar-inner { flex-wrap: wrap; padding: 10px 16px; min-height: 0; gap: 10px; }
   .search { order: 3; flex-basis: 100%; max-width: none; }
   .search kbd { display: none; }
-  .seg-label, .add-label { display: none; }
+  .add-label { display: none; }
   .top-actions { gap: 2px; }
   .seg { margin-right: 2px; }
   .seg button { padding: 0 8px; }
@@ -721,23 +769,27 @@ body.is-dragging .drop-zone { display: grid; }
   <symbol id="i-dn" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
   <symbol id="i-updown" viewBox="0 0 24 24"><path d="M8 19V5M4.5 8.5 8 5l3.5 3.5M16 5v14M12.5 15.5 16 19l3.5-3.5"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.8"/><path d="m21 16-5-5-9 9"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="6" y="4.5" width="12" height="16" rx="2"/><path d="M9.5 4.5V3.8a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v.7M9 11h6M9 15h4"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.5L5.5 21V4.5a1 1 0 0 1 1-1z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h3.5"/></symbol>
 </svg>
 
 <!-- ========== Top bar ========== -->
 <header class="topbar">
   <div class="topbar-inner">
-    <a class="brand" href="#" id="brandLink" aria-label="Vidshelf すべての動画を表示">
+    <a class="brand" href="#" id="brandLink" aria-label="Vidshelf すべてのブックマークを表示">
       <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
         <rect x="1.5" y="4" width="29" height="24" rx="6.5" fill="var(--accent)"/>
         <path d="M12.5 11.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1l-7.6-4.8a.6.6 0 0 0-.9.5z" fill="var(--on-accent)"/>
         <path d="M21 4h4.6v8.6l-2.3-1.7-2.3 1.7z" fill="var(--on-accent)"/>
       </svg>
-      <span class="brand-text"><span class="brand-name">Vidshelf</span><span class="brand-sub">動画ブックマーク</span></span>
+      <span class="brand-text"><span class="brand-name">Vidshelf</span><span class="brand-sub">ブックマーク</span></span>
     </a>
 
     <div class="search" id="searchBox">
       <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
-      <input id="search" type="search" placeholder="タイトル・メモ・タグを検索" aria-label="動画を検索" autocomplete="off" enterkeyhint="search">
+      <input id="search" type="search" placeholder="タイトル・メモ・タグ・サイトを検索" aria-label="ブックマークを検索" autocomplete="off" enterkeyhint="search">
       <kbd>/</kbd>
       <button type="button" class="icon-btn sm clear" id="searchClear" aria-label="検索語を消す"><svg class="i"><use href="#i-x"/></svg></button>
     </div>
@@ -752,42 +804,41 @@ body.is-dragging .drop-zone { display: grid; }
         <button type="button" class="icon-btn" id="menuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" aria-label="その他のメニュー" title="その他のメニュー"><svg class="i"><use href="#i-more"/></svg></button>
         <div class="menu" id="menu" role="menu" hidden>
           <button type="button" role="menuitem" data-menu="cats"><svg class="i"><use href="#i-folder"/></svg>カテゴリを編集</button>
+          <button type="button" role="menuitem" data-menu="bookmarklet"><svg class="i"><use href="#i-bookmark"/></svg>他のサイトから追加するボタン</button>
+          <button type="button" role="menuitemcheckbox" data-menu="openmode" aria-checked="true"><svg class="i"><use href="#i-play-o"/></svg>動画はこのページで再生<svg class="i check-mark"><use href="#i-check"/></svg></button>
+          <hr>
           <button type="button" role="menuitem" data-menu="export"><svg class="i"><use href="#i-download"/></svg>JSONで書き出す</button>
           <button type="button" role="menuitem" data-menu="import"><svg class="i"><use href="#i-upload"/></svg>JSONを読み込む</button>
           <button type="button" role="menuitem" data-menu="samples"><svg class="i"><use href="#i-sparkle"/></svg>サンプルを追加</button>
           <hr>
-          <button type="button" role="menuitem" data-menu="clear" class="danger"><svg class="i"><use href="#i-trash"/></svg>すべての動画を削除</button>
+          <button type="button" role="menuitem" data-menu="clear" class="danger"><svg class="i"><use href="#i-trash"/></svg>すべてのブックマークを削除</button>
         </div>
       </div>
-      <button type="button" class="btn primary" id="addBtn" title="動画を追加（N）"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span class="add-label">動画を追加</span></button>
+      <button type="button" class="btn primary" id="addBtn" title="ブックマークを追加（N）"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span class="add-label">追加</span></button>
     </div>
   </div>
 </header>
 
 <!-- ========== Main layout ========== -->
 <div class="layout">
-  <aside class="shelf" aria-label="カテゴリで絞り込む">
+  <aside class="shelf" aria-label="絞り込み">
     <nav class="shelf-scroll" id="shelf"></nav>
   </aside>
 
   <main class="main">
     <div class="toolbar">
       <div class="heading-row">
-        <h1 class="list-heading" id="listHeading">すべての動画</h1>
+        <h1 class="list-heading" id="listHeading">すべて</h1>
         <span class="count" id="resultCount"></span>
-        <span id="activeFilters"></span>
+        <span id="activeFilters" style="display:contents"></span>
       </div>
       <div class="toolbar-right">
-        <label class="select">
-          <span class="sr-only">サービスで絞り込む</span>
-          <select id="serviceFilter"></select>
-          <svg class="i" aria-hidden="true"><use href="#i-down"/></svg>
-        </label>
         <label class="select">
           <span class="sr-only">並び順</span>
           <select id="sortSelect">
             <option value="added-desc">追加が新しい順</option>
             <option value="added-asc">追加が古い順</option>
+            <option value="opened-desc">最近開いた順</option>
             <option value="title-asc">タイトル順</option>
             <option value="title-desc">タイトル逆順</option>
           </select>
@@ -796,11 +847,11 @@ body.is-dragging .drop-zone { display: grid; }
       </div>
     </div>
 
-    <section id="list" class="list" aria-label="動画一覧"></section>
+    <section id="list" class="list" aria-label="ブックマーク一覧"></section>
 
     <footer class="foot">
-      <p class="keys"><span><kbd>/</kbd>検索</span><span><kbd>N</kbd>追加</span><span><kbd>Ctrl</kbd><kbd>V</kbd>URLを貼り付けて追加</span><span><kbd>←</kbd><kbd>→</kbd>再生中に前後の動画へ</span></p>
-      <p>登録内容はこのブラウザに自動保存されます。別のブラウザへ移すときは「JSONで書き出す」を使ってください。</p>
+      <p class="keys"><span><kbd>/</kbd>検索</span><span><kbd>N</kbd>追加</span><span><kbd>Ctrl</kbd><kbd>V</kbd>URLを貼り付けて追加</span><span><kbd>←</kbd><kbd>→</kbd>再生中に前後へ</span></p>
+      <p>登録内容と画像はこのブラウザに自動保存されます。別のブラウザへ移すときは「JSONで書き出す」を使ってください。</p>
     </footer>
   </main>
 </div>
@@ -809,30 +860,40 @@ body.is-dragging .drop-zone { display: grid; }
 <dialog id="editDialog" class="modal sheet-dlg" aria-labelledby="editTitle">
   <form id="editForm" class="modal-card" novalidate autocomplete="off">
     <header class="modal-head">
-      <h2 id="editTitle">動画を追加</h2>
+      <h2 id="editTitle">ブックマークを追加</h2>
       <button type="button" class="icon-btn" data-close aria-label="閉じる"><svg class="i"><use href="#i-x"/></svg></button>
     </header>
     <div class="modal-body">
       <div class="field" style="margin-top:10px">
-        <label for="fUrl">動画のURL</label>
+        <label for="fUrl">URL</label>
         <div class="url-row">
-          <input class="input" id="fUrl" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…　または sm9 などの動画ID" required>
+          <input class="input" id="fUrl" type="url" inputmode="url" placeholder="https://… を貼り付け" required>
           <button type="button" class="btn" id="fFetch"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>情報を取得</span></button>
         </div>
         <p class="hint" id="fStatus" aria-live="polite"></p>
       </div>
 
       <div class="edit-grid">
-        <div class="preview" id="fPreview"></div>
+        <div class="thumb-col">
+          <div class="preview" id="fPreview"></div>
+          <div class="thumb-tools">
+            <button type="button" class="btn sm" id="fImagePick"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>画像を選ぶ</button>
+            <button type="button" class="btn sm" id="fPasteBtn"><svg class="i" aria-hidden="true"><use href="#i-clip"/></svg>貼り付け</button>
+            <button type="button" class="btn sm ghost" id="fImageClear" hidden>外す</button>
+          </div>
+          <input type="file" id="fImageFile" accept="image/*" hidden>
+          <div class="paste-zone" id="fPasteZone" contenteditable="true" inputmode="none" role="textbox" aria-label="画像の貼り付け欄" hidden></div>
+          <p class="hint" id="fThumbHint" aria-live="polite"></p>
+        </div>
         <div>
-          <div class="field" id="fTitleField">
+          <div class="field" id="fTitleField" style="margin-top:0">
             <label for="fTitle">タイトル</label>
-            <input class="input" id="fTitle" type="text" maxlength="300" placeholder="動画のタイトル">
+            <input class="input" id="fTitle" type="text" maxlength="300" placeholder="タイトル">
           </div>
           <div class="field">
-            <label for="fThumb">サムネイル画像のURL<span class="opt">任意</span></label>
+            <label for="fThumb">画像のURL<span class="opt">任意</span></label>
             <input class="input" id="fThumb" type="url" inputmode="url" placeholder="https://…/image.jpg">
-            <p class="hint">空欄のときは、サービスの標準サムネイルを使います。</p>
+            <p class="hint">画像が表示されないサイトでは、左の「画像を選ぶ」か「貼り付け」を使ってください。</p>
           </div>
         </div>
       </div>
@@ -848,7 +909,7 @@ body.is-dragging .drop-zone { display: grid; }
       </div>
 
       <div class="field">
-        <label for="fMemo">メモ・要約<span class="opt">任意</span></label>
+        <label for="fMemo">メモ<span class="opt">任意</span></label>
         <textarea class="input" id="fMemo" rows="4" placeholder="要点、見どころ、あとで確認したいことなど"></textarea>
       </div>
 
@@ -858,7 +919,7 @@ body.is-dragging .drop-zone { display: grid; }
           <div class="field">
             <label for="fEmbed">埋め込みプレイヤーのURL</label>
             <input class="input" id="fEmbed" type="text" placeholder="https://…（iframe の src、または埋め込みコード）">
-            <p class="hint">自動で再生できないサイトでも、埋め込みURLを指定すればここで再生できます。</p>
+            <p class="hint">指定すると、クリックしたときにこのページ内で再生します。</p>
           </div>
           <div class="field">
             <label for="fStart">再生開始位置（秒）</label>
@@ -880,8 +941,8 @@ body.is-dragging .drop-zone { display: grid; }
 <dialog id="playerDialog" class="modal theater" aria-labelledby="pTitle">
   <div class="theater-card">
     <header class="theater-head">
-      <button type="button" class="icon-btn" id="pPrev" aria-label="前の動画" title="前の動画（←）"><svg class="i"><use href="#i-left"/></svg></button>
-      <button type="button" class="icon-btn" id="pNext" aria-label="次の動画" title="次の動画（→）"><svg class="i"><use href="#i-right"/></svg></button>
+      <button type="button" class="icon-btn" id="pPrev" aria-label="前へ" title="前へ（←）"><svg class="i"><use href="#i-left"/></svg></button>
+      <button type="button" class="icon-btn" id="pNext" aria-label="次へ" title="次へ（→）"><svg class="i"><use href="#i-right"/></svg></button>
       <span class="pos" id="pPos"></span>
       <span class="spacer"></span>
       <a class="btn ghost sm" id="pOpen" href="#" target="_blank" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>元のページで開く</a>
@@ -896,7 +957,7 @@ body.is-dragging .drop-zone { display: grid; }
           <p class="notes-meta" id="pMeta"></p>
         </div>
         <div class="notes-tags" id="pTags"></div>
-        <label class="notes-label" for="pMemo">メモ・要約<span class="saved" id="pSaved" aria-live="polite"></span></label>
+        <label class="notes-label" for="pMemo">メモ<span class="saved" id="pSaved" aria-live="polite"></span></label>
         <textarea class="input" id="pMemo" placeholder="見ながら気づいたこと、要点、タイムスタンプなど。入力すると自動で保存されます。"></textarea>
         <div class="notes-actions">
           <button type="button" class="btn sm" id="pFav" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg><span>お気に入り</span></button>
@@ -916,7 +977,7 @@ body.is-dragging .drop-zone { display: grid; }
       <button type="button" class="icon-btn" data-close aria-label="閉じる"><svg class="i"><use href="#i-x"/></svg></button>
     </header>
     <div class="modal-body">
-      <p class="hint">名前を変えると、そのカテゴリの動画もまとめて変わります。並び順はサイドバーの表示順です。</p>
+      <p class="hint">名前を変えると、そのカテゴリのブックマークもまとめて変わります。並び順はサイドバーの表示順です。</p>
       <ul class="cat-list" id="catList"></ul>
       <form class="cat-add" id="catAddForm">
         <input class="input sm" id="catNew" type="text" maxlength="24" placeholder="新しいカテゴリ名" aria-label="新しいカテゴリ名">
@@ -926,6 +987,46 @@ body.is-dragging .drop-zone { display: grid; }
     <footer class="modal-foot">
       <span class="spacer"></span>
       <button type="button" class="btn primary" data-close>完了</button>
+    </footer>
+  </div>
+</dialog>
+
+<!-- ========== Bookmarklet dialog ========== -->
+<dialog id="bmDialog" class="modal sheet-dlg" aria-labelledby="bmTitle">
+  <div class="modal-card bm-card">
+    <header class="modal-head">
+      <h2 id="bmTitle">他のサイトから追加するボタン</h2>
+      <button type="button" class="icon-btn" data-close aria-label="閉じる"><svg class="i"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="modal-body">
+      <p class="hint" style="font-size:14px;color:var(--ink)">ブラウザのブックマークに登録して使う小さなボタン（ブックマークレット）です。登録したいページを開いた状態で実行すると、そのページのURL・タイトル・画像を、このページの追加画面に送ります。外部サービスは使いません。</p>
+      <p class="hint" id="bmWarn" hidden></p>
+      <textarea class="bm-code" id="bmCode" readonly aria-label="ブックマークレットのコード"></textarea>
+      <div class="bm-row">
+        <button type="button" class="btn primary sm" id="bmCopy"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>コードをコピー</button>
+        <span class="hint" id="bmCopied"></span>
+      </div>
+
+      <h3>iPad・iPhone（Brave / Safari）での設定</h3>
+      <ol class="bm-steps">
+        <li>上の「コードをコピー」を押します。</li>
+        <li>このページをブックマークに追加します。</li>
+        <li>ブックマーク一覧で今追加したものを編集し、名前を「Vidshelfに追加」に変え、URL欄の中身をすべて消してコピーしたコードを貼り付けて保存します。</li>
+        <li>登録したいページを開いたら、ブックマーク一覧から「Vidshelfに追加」をタップします。</li>
+      </ol>
+
+      <h3>パソコン</h3>
+      <div class="bm-row">
+        <a class="btn sm bm-drag" id="bmDrag" href="#" draggable="true"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg>Vidshelfに追加</a>
+        <span class="hint">このボタンをブックマークバーへドラッグします。</span>
+      </div>
+
+      <h3>補足</h3>
+      <p class="hint" style="font-size:13.5px">ページ内で文字を選択してから実行すると、その文字がメモに入ります。サイトによっては画像を外部から表示できないため、そのときは追加画面で画像を選ぶか貼り付けてください。</p>
+    </div>
+    <footer class="modal-foot">
+      <span class="spacer"></span>
+      <button type="button" class="btn primary" data-close>閉じる</button>
     </footer>
   </div>
 </dialog>
@@ -953,22 +1054,58 @@ body.is-dragging .drop-zone { display: grid; }
    定数
    ============================================================ */
 const STORE_KEY = 'vidshelf:v1';
-const DEFAULT_CATEGORIES = ['勉強', '音楽', 'ゲーム', '資料', 'エンタメ'];
+const DEFAULT_CATEGORIES = ['動画', 'イラスト', '漫画', '音楽', '資料', 'あとで見る'];
 const HUES = [214, 152, 26, 268, 336, 188, 46, 0, 96, 300];
+
+// 再生（埋め込み）とメタ情報取得に使う「サービス」
 const SERVICES = {
-  youtube:     { name: 'YouTube',      color: '#FF0033' },
-  vimeo:       { name: 'Vimeo',        color: '#1AB7EA' },
-  tiktok:      { name: 'TikTok',       color: '#FE2C55' },
-  niconico:    { name: 'ニコニコ動画', color: '#9CA3AF' },
-  dailymotion: { name: 'Dailymotion',  color: '#3D7BFF' },
-  video:       { name: '動画ファイル', color: '#22B573' },
-  other:       { name: 'その他',       color: '#8B7CF6' },
+  youtube: 'YouTube', vimeo: 'Vimeo', tiktok: 'TikTok', niconico: 'ニコニコ動画', dailymotion: 'Dailymotion',
+  spotify: 'Spotify', soundcloud: 'SoundCloud', video: '動画ファイル', other: 'その他',
 };
-const DEFAULT_HINT = 'YouTube・Vimeo・TikTok・ニコニコ動画・Dailymotion は、タイトルとサムネイルを自動で取得します。';
+
+// サイトの自動分類（上から順に判定。サブドメインも含む）
+const SITES = [
+  { k: 'youtube',     n: 'YouTube',          c: '#FF0033', d: ['youtube.com', 'youtu.be', 'youtube-nocookie.com'] },
+  { k: 'vimeo',       n: 'Vimeo',            c: '#1AB7EA', d: ['vimeo.com'] },
+  { k: 'tiktok',      n: 'TikTok',           c: '#FE2C55', d: ['tiktok.com'] },
+  { k: 'nicoseiga',   n: 'ニコニコ静画',     c: '#9CA3AF', d: ['seiga.nicovideo.jp'] },
+  { k: 'niconico',    n: 'ニコニコ動画',     c: '#9CA3AF', d: ['nicovideo.jp', 'nico.ms'] },
+  { k: 'dailymotion', n: 'Dailymotion',      c: '#3D7BFF', d: ['dailymotion.com', 'dai.ly'] },
+  { k: 'bilibili',    n: 'bilibili',         c: '#FB7299', d: ['bilibili.com', 'b23.tv'] },
+  { k: 'twitch',      n: 'Twitch',           c: '#9146FF', d: ['twitch.tv'] },
+  { k: 'pixivcomic',  n: 'pixivコミック',    c: '#0096FA', d: ['comic.pixiv.net'] },
+  { k: 'fanbox',      n: 'pixivFANBOX',      c: '#0096FA', d: ['fanbox.cc'] },
+  { k: 'pixiv',       n: 'pixiv',            c: '#0096FA', d: ['pixiv.net'] },
+  { k: 'booth',       n: 'BOOTH',            c: '#FC4D50', d: ['booth.pm'] },
+  { k: 'fanza',       n: 'FANZA',            c: '#E8174A', d: ['dmm.co.jp', 'fanza.com'] },
+  { k: 'dmm',         n: 'DMM',              c: '#D5001C', d: ['dmm.com'] },
+  { k: 'dlsite',      n: 'DLsite',           c: '#2E5FB8', d: ['dlsite.com'] },
+  { k: 'x',           n: 'X',                c: '#71767B', d: ['x.com', 'twitter.com'] },
+  { k: 'instagram',   n: 'Instagram',        c: '#E1306C', d: ['instagram.com'] },
+  { k: 'pinterest',   n: 'Pinterest',        c: '#E60023', d: ['pinterest.com', 'pinterest.jp', 'pin.it'] },
+  { k: 'tumblr',      n: 'Tumblr',           c: '#5B6B85', d: ['tumblr.com'] },
+  { k: 'note',        n: 'note',             c: '#41C9B4', d: ['note.com'] },
+  { k: 'jumpplus',    n: '少年ジャンプ＋',   c: '#E60012', d: ['shonenjumpplus.com'] },
+  { k: 'magapoke',    n: 'マガポケ',         c: '#0B5FD8', d: ['pocket.shonenmagazine.com'] },
+  { k: 'tonarinoyj',  n: 'となりのヤングジャンプ', c: '#E4007F', d: ['tonarinoyj.jp'] },
+  { k: 'piccoma',     n: 'ピッコマ',         c: '#F2A900', d: ['piccoma.com'] },
+  { k: 'linemanga',   n: 'LINEマンガ',       c: '#06C755', d: ['manga.line.me'] },
+  { k: 'cmoa',        n: 'コミックシーモア', c: '#E95504', d: ['cmoa.jp'] },
+  { k: 'bookwalker',  n: 'BOOK☆WALKER',      c: '#1F87C9', d: ['bookwalker.jp'] },
+  { k: 'amazon',      n: 'Amazon',           c: '#FF9900', d: ['amazon.co.jp', 'amazon.com', 'amzn.to', 'amzn.asia'] },
+  { k: 'spotify',     n: 'Spotify',          c: '#1DB954', d: ['spotify.com', 'spotify.link'] },
+  { k: 'soundcloud',  n: 'SoundCloud',       c: '#FF5500', d: ['soundcloud.com'] },
+  { k: 'github',      n: 'GitHub',           c: '#6E7681', d: ['github.com', 'github.io'] },
+  { k: 'wikipedia',   n: 'Wikipedia',        c: '#7A7A7A', d: ['wikipedia.org'] },
+  { k: 'reddit',      n: 'Reddit',           c: '#FF4500', d: ['reddit.com', 'redd.it'] },
+];
+
+const DEFAULT_HINT = 'どのサイトのURLでも登録できます。YouTube・Vimeo・TikTok・ニコニコ動画・Dailymotion などは、タイトルとサムネイルを自動で取得します。';
 const SAMPLES = [
-  { url: 'https://www.youtube.com/watch?v=jNQXAC9IVRw', title: 'Me at the zoo', category: '資料', tags: ['YouTube史'], memo: 'YouTube に最初に投稿された動画（2005年4月23日）。' },
-  { url: 'https://vimeo.com/76979871', title: 'Vimeo のサンプル動画', category: '資料', tags: ['サンプル'], memo: '' },
+  { url: 'https://www.youtube.com/watch?v=jNQXAC9IVRw', title: 'Me at the zoo', category: '動画', tags: ['YouTube史'], memo: 'YouTube に最初に投稿された動画（2005年4月23日）。' },
+  { url: 'https://vimeo.com/76979871', title: 'Vimeo のサンプル動画', category: '動画', tags: ['サンプル'], memo: '' },
   { url: 'https://www.nicovideo.jp/watch/sm9', title: '新・豪血寺一族 -煩悩解放 - レッツゴー！陰陽師', category: '音楽', tags: ['ニコニコ'], memo: 'ニコニコ動画を代表する初期の動画。' },
+  { url: 'https://docs.github.com/ja/pages', title: 'GitHub Pages のドキュメント', category: '資料', tags: ['サンプル'], memo: 'サムネイルを自動で取得できないサイトの例。編集から画像を選ぶか貼り付けて設定できます。' },
 ];
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -981,10 +1118,11 @@ const uniq = a => [...new Set(a)];
 const uid = () => 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const trunc = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const icon = (n, c = '') => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const svcOf = v => SERVICES[v && v.service] || SERVICES.other;
 const byId = id => state.videos.find(v => v.id === id);
 const isTyping = el => !!el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
 const pad = n => String(n).padStart(2, '0');
+const hashStr = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h; };
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 
 function fmtDate(ts, withTime = true) {
   const d = new Date(ts);
@@ -1034,12 +1172,65 @@ function memoSnippet(memo, terms, len = 90) {
   }
   return (start > 0 ? '…' : '') + hl(text.slice(start, start + len), terms) + (start + len < text.length ? '…' : '');
 }
+function dataURLtoBlob(d) {
+  const [head, body] = d.split(',');
+  const mime = (head.match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
+  const bin = atob(body);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: mime });
+}
 
 /* ============================================================
-   状態と保存（LocalStorage）
+   サイトの自動分類
    ============================================================ */
-const state = { videos: [], categories: [...DEFAULT_CATEGORIES], settings: { view: 'grid', sort: 'added-desc', theme: null } };
-const ui = { q: '', category: 'all', service: 'all', tag: null };
+function baseDomain(host) {
+  host = host.replace(/^www\./, '');
+  if (/^[\d.]+$/.test(host) || host.includes(':')) return host;
+  const p = host.split('.');
+  if (p.length <= 2) return host;
+  const tld = p[p.length - 1], sld = p[p.length - 2];
+  if (tld.length === 2 && /^(co|ne|or|ac|go|gr|ed|lg|ad|com|net|org|gov|edu)$/.test(sld)) return p.slice(-3).join('.');
+  return p.slice(-2).join('.');
+}
+const siteCache = new Map();
+function siteOf(url) {
+  if (siteCache.has(url)) return siteCache.get(url);
+  let host = '';
+  try { host = new URL(url).hostname.toLowerCase(); } catch { /* noop */ }
+  let r = null;
+  for (const s of SITES) {
+    if (s.d.some(d => host === d || host.endsWith('.' + d))) { r = { key: s.k, name: s.n, color: s.c, host }; break; }
+  }
+  if (!r) {
+    const dom = baseDomain(host) || '不明なサイト';
+    r = { key: 'd:' + dom, name: dom, color: `hsl(${hashStr(dom) % 360} 50% 52%)`, host };
+  }
+  siteCache.set(url, r);
+  return r;
+}
+// 自動取得できないサイト用の仮タイトル
+function guessTitle(url) {
+  let u;
+  try { u = new URL(url); } catch { return ''; }
+  const s = siteOf(url);
+  let path = u.pathname;
+  try { path = decodeURIComponent(path); } catch { /* noop */ }
+  let m;
+  if (s.key === 'pixiv' && (m = path.match(/artworks\/(\d+)/))) return `pixiv 作品 ${m[1]}`;
+  if (s.key === 'pixiv' && (m = path.match(/novel\/show\.php/)) && u.searchParams.get('id')) return `pixiv 小説 ${u.searchParams.get('id')}`;
+  if (s.key === 'pixiv' && (m = path.match(/users\/(\d+)/))) return `pixiv ユーザー ${m[1]}`;
+  if ((s.key === 'fanza' || s.key === 'dmm') && (m = path.match(/cid=([^/]+)/))) return `${s.name} ${m[1]}`;
+  if (s.key === 'dlsite' && (m = path.match(/([RBV]J\d{6,})/i))) return `DLsite ${m[1].toUpperCase()}`;
+  const seg = path.split('/').filter(x => x && !/^(index|top|home)(\.\w+)?$/i.test(x)).pop();
+  return seg ? `${s.name} ${trunc(seg.replace(/\.\w{2,5}$/, ''), 40)}` : s.name;
+}
+
+/* ============================================================
+   状態と保存（LocalStorage + 画像は IndexedDB）
+   ============================================================ */
+const state = { videos: [], categories: [...DEFAULT_CATEGORIES], settings: { view: 'grid', sort: 'added-desc', theme: null, openMode: 'player' } };
+const ui = { q: '', category: 'all', site: null, tag: null };
 let currentList = [];
 
 const storage = (() => {
@@ -1052,11 +1243,93 @@ const storage = (() => {
   };
 })();
 
+const idb = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    if (!('indexedDB' in window)) { rej(new Error('IndexedDB なし')); return; }
+    const r = indexedDB.open('vidshelf', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('images');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+    r.onblocked = () => rej(new Error('blocked'));
+  }));
+  const run = async (mode, fn) => {
+    const db = await open();
+    return new Promise((res, rej) => {
+      const t = db.transaction('images', mode);
+      const out = fn(t.objectStore('images'));
+      t.oncomplete = () => res(out);
+      t.onerror = () => rej(t.error);
+      t.onabort = () => rej(t.error);
+    });
+  };
+  return {
+    put: (k, v) => run('readwrite', s => { s.put(v, k); }),
+    del: k => run('readwrite', s => { s.delete(k); }),
+    all: () => run('readonly', s => {
+      const out = new Map();
+      const r = s.openCursor();
+      r.onsuccess = () => { const c = r.result; if (c) { out.set(c.key, c.value); c.continue(); } };
+      return out;
+    }),
+  };
+})();
+let idbOk = false;
+const imgUrls = new Map(); // 画像ID → 表示用URL（blob:）
+
+function setImgUrl(id, data) {
+  const old = imgUrls.get(id);
+  if (old && old.startsWith('blob:')) URL.revokeObjectURL(old);
+  try { imgUrls.set(id, URL.createObjectURL(dataURLtoBlob(data))); } catch { imgUrls.set(id, data); }
+}
+function dropImage(id) {
+  if (!id) return;
+  const u = imgUrls.get(id);
+  if (u && u.startsWith('blob:')) URL.revokeObjectURL(u);
+  imgUrls.delete(id);
+  if (idbOk) idb.del(id).catch(() => {});
+}
+async function loadImages() {
+  try {
+    const all = await withTimeout(idb.all(), 3000);
+    idbOk = true;
+    for (const [k, d] of all) if (typeof d === 'string' && !imgUrls.has(k)) setImgUrl(k, d);
+  } catch (e) { idbOk = false; console.warn('画像の保存領域を使えません', e); }
+}
+function gcImages() {
+  if (!idbOk) return;
+  const used = new Set(state.videos.map(v => v.image).filter(Boolean));
+  for (const k of [...imgUrls.keys()]) {
+    if (used.has(k)) continue;
+    const ts = parseInt(String(k).split('_')[1], 36);
+    if (!ts || Date.now() - ts > 10 * 60 * 1000) dropImage(k);
+  }
+}
+const newImageId = () => 'img_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+
+// 画像ファイルを縮小して JPEG の data URL にする
+async function fileToThumb(file) {
+  if (!file || !/^image\//.test(file.type || '')) throw new Error('画像ではありません');
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('画像を読み込めません')); i.src = url; });
+    const max = 640;
+    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return { data: c.toDataURL('image/jpeg', 0.8), w, h };
+  } finally { URL.revokeObjectURL(url); }
+}
+
 function normalizeVideo(v) {
   if (!v || typeof v !== 'object') return null;
   const url = safeUrl(v.url);
   if (!url) return null;
-  const parsed = parseVideoUrl(url);
+  const parsed = parseUrl(url);
   const service = SERVICES[v.service] ? v.service : (parsed ? parsed.service : 'other');
   const now = Date.now();
   return {
@@ -1069,6 +1342,7 @@ function normalizeVideo(v) {
     start: Math.max(0, parseInt(v.start, 10) || 0),
     title: String(v.title || '').slice(0, 300),
     thumbnail: safeUrl(v.thumbnail, true),
+    image: typeof v.image === 'string' && /^img_[\w-]+$/.test(v.image) ? v.image : '',
     embed: safeUrl(v.embed),
     author: String(v.author || '').slice(0, 120),
     category: String(v.category || '').trim().slice(0, 24),
@@ -1077,6 +1351,7 @@ function normalizeVideo(v) {
     favorite: !!v.favorite,
     addedAt: Number(v.addedAt) || now,
     updatedAt: Number(v.updatedAt) || Number(v.addedAt) || now,
+    openedAt: Number(v.openedAt) || 0,
   };
 }
 
@@ -1097,7 +1372,7 @@ let saveTimer = null;
 function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 120); }
 function saveNow() {
   clearTimeout(saveTimer); saveTimer = null;
-  const r = storage.set(JSON.stringify({ app: 'vidshelf', version: 1, videos: state.videos, categories: state.categories, settings: state.settings }));
+  const r = storage.set(JSON.stringify({ app: 'vidshelf', version: 2, videos: state.videos, categories: state.categories, settings: state.settings }));
   if (r !== true) toast('保存できませんでした。ブラウザの保存容量がいっぱいの可能性があります。', 'error', { duration: 6000 });
 }
 function ensureCategory(name) {
@@ -1106,15 +1381,14 @@ function ensureCategory(name) {
   return name;
 }
 function hueOf(name) {
-  let i = state.categories.indexOf(name);
-  if (i < 0) { i = 0; for (const ch of String(name)) i = (i * 31 + ch.codePointAt(0)) >>> 0; }
-  return HUES[i % HUES.length];
+  const i = state.categories.indexOf(name);
+  return HUES[(i < 0 ? hashStr(name) : i) % HUES.length];
 }
 
 /* ============================================================
-   URL 解析
+   URL 解析（再生できるサービスの判定）
    ============================================================ */
-function parseVideoUrl(input) {
+function parseUrl(input) {
   let s = String(input || '').trim();
   if (!s) return null;
   if (/^(sm|so|nm)\d+$/i.test(s)) s = 'https://www.nicovideo.jp/watch/' + s.toLowerCase();
@@ -1130,7 +1404,6 @@ function parseVideoUrl(input) {
   const path = u.pathname;
   const res = { url: u.href, service: 'other', videoId: null, start: 0, vertical: false, hash: null, embed: '' };
 
-  // YouTube（標準・短縮・埋め込み・Shorts・ライブ・再生リスト）
   if (/(^|\.)(youtube\.com|youtube-nocookie\.com)$/.test(host) || host === 'youtu.be') {
     let id = null;
     if (host === 'youtu.be') id = path.split('/')[1];
@@ -1153,8 +1426,6 @@ function parseVideoUrl(input) {
     }
     return res;
   }
-
-  // Vimeo
   if (host === 'vimeo.com' || host === 'player.vimeo.com') {
     res.service = 'vimeo';
     const m = path.match(/(?:^|\/)(\d{5,})(?:\/([0-9a-f]{6,}))?(?:\/|$)/i);
@@ -1163,8 +1434,6 @@ function parseVideoUrl(input) {
     if (t) res.start = parseTime(t);
     return res;
   }
-
-  // TikTok（短縮URLは oEmbed で動画IDを解決）
   if (/(^|\.)tiktok\.com$/.test(host)) {
     res.service = 'tiktok';
     res.vertical = true;
@@ -1172,9 +1441,7 @@ function parseVideoUrl(input) {
     if (m) res.videoId = m[1];
     return res;
   }
-
-  // ニコニコ動画
-  if (/(^|\.)(nicovideo\.jp|nico\.ms)$/.test(host)) {
+  if (/(^|\.)(nicovideo\.jp|nico\.ms)$/.test(host) && !/^seiga\./.test(host)) {
     const m = path.match(/((?:sm|so|nm)\d+)/i);
     if (m) {
       res.service = 'niconico';
@@ -1184,8 +1451,6 @@ function parseVideoUrl(input) {
     }
     return res;
   }
-
-  // Dailymotion
   if (host === 'dailymotion.com' || host === 'dai.ly' || host === 'geo.dailymotion.com') {
     const m = host === 'dai.ly' ? path.match(/^\/([a-z0-9]+)/i) : path.match(/\/video\/([a-z0-9]+)/i);
     const id = m ? m[1] : u.searchParams.get('video');
@@ -1197,14 +1462,14 @@ function parseVideoUrl(input) {
     }
     return res;
   }
-
-  // 動画ファイルへの直リンク
+  if (host === 'open.spotify.com') { res.service = 'spotify'; return res; }
+  if (host === 'soundcloud.com' || host === 'on.soundcloud.com') { res.service = 'soundcloud'; return res; }
   if (/\.(mp4|webm|ogv|ogg|mov|m4v)$/i.test(path)) res.service = 'video';
   return res;
 }
 
 /* ============================================================
-   メタ情報の取得（oEmbed など）
+   メタ情報の取得（各サービス公式の oEmbed のみ。外部の中継サービスは使わない）
    ============================================================ */
 async function fetchWithTimeout(url, ms) {
   const ctl = new AbortController();
@@ -1217,10 +1482,9 @@ async function fetchWithTimeout(url, ms) {
 }
 const fetchJSON = async (url, ms = 8000) => (await fetchWithTimeout(url, ms)).json();
 const fetchText = async (url, ms = 8000) => (await fetchWithTimeout(url, ms)).text();
-const NOEMBED = u => `https://noembed.com/embed?url=${encodeURIComponent(u)}`;
 
 async function fetchMeta(p) {
-  const out = { title: '', thumbnail: '', author: '', videoId: p.videoId, hash: p.hash, url: p.url, embed: p.embed || '', vertical: p.vertical, ok: false };
+  const out = { title: '', thumbnail: '', author: '', videoId: p.videoId, hash: p.hash, url: p.url, embed: p.embed || '', vertical: p.vertical, ok: false, supported: true };
   const take = d => {
     if (!d || d.error) throw new Error((d && d.error) || 'no data');
     out.title = out.title || String(d.title || '').trim();
@@ -1228,24 +1492,24 @@ async function fetchMeta(p) {
     out.author = out.author || String(d.author_name || '').trim();
     return d;
   };
+  const enc = encodeURIComponent(p.url);
   try {
     switch (p.service) {
       case 'youtube': {
         if (p.videoId) out.thumbnail = `https://i.ytimg.com/vi/${p.videoId}/hqdefault.jpg`;
         const target = p.videoId ? `https://www.youtube.com/watch?v=${p.videoId}` : p.url;
-        try { take(await fetchJSON(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(target)}`)); }
-        catch { take(await fetchJSON(NOEMBED(target))); }
+        take(await fetchJSON(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(target)}`));
         break;
       }
       case 'vimeo': {
-        const d = take(await fetchJSON(`https://vimeo.com/api/oembed.json?width=640&url=${encodeURIComponent(p.url)}`));
+        const d = take(await fetchJSON(`https://vimeo.com/api/oembed.json?width=640&url=${enc}`));
         if (d.video_id) out.videoId = String(d.video_id);
         const src = iframeSrc(d.html);
         if (src) { const h = new URL(src).searchParams.get('h'); if (h) out.hash = h; }
         break;
       }
       case 'tiktok': {
-        const d = take(await fetchJSON(`https://www.tiktok.com/oembed?url=${encodeURIComponent(p.url)}`));
+        const d = take(await fetchJSON(`https://www.tiktok.com/oembed?url=${enc}`));
         out.videoId = out.videoId || (d.embed_product_id ? String(d.embed_product_id) : '') || (String(d.html || '').match(/data-video-id="(\d+)"/) || [])[1] || null;
         if (!out.title && out.author) out.title = `${out.author} の TikTok`;
         if (out.videoId && d.author_unique_id && !/\/video\//.test(p.url)) out.url = `https://www.tiktok.com/@${d.author_unique_id}/video/${out.videoId}`;
@@ -1255,29 +1519,34 @@ async function fetchMeta(p) {
         const n = String(p.videoId).replace(/\D/g, '');
         out.thumbnail = `https://nicovideo.cdn.nimg.jp/thumbnails/${n}/${n}.M`;
         try {
-          // 公開API（CORS非対応の環境では失敗するため、その場合は手動入力にフォールバック）
           const xml = await fetchText(`https://ext.nicovideo.jp/api/getthumbinfo/${p.videoId}`, 6000);
           const doc = new DOMParser().parseFromString(xml, 'application/xml');
           const g = sel => (doc.querySelector(sel)?.textContent || '').trim();
           if (g('title')) { out.title = g('title'); out.author = g('user_nickname') || g('ch_name'); }
-        } catch { /* 手動入力にフォールバック */ }
+        } catch { /* ブラウザからは取得できないことが多い */ }
         break;
       }
       case 'dailymotion': {
         out.thumbnail = `https://www.dailymotion.com/thumbnail/video/${p.videoId}`;
-        take(await fetchJSON(`https://www.dailymotion.com/services/oembed?format=json&url=${encodeURIComponent(p.url)}`));
+        take(await fetchJSON(`https://www.dailymotion.com/services/oembed?format=json&url=${enc}`));
+        break;
+      }
+      case 'spotify': {
+        const d = take(await fetchJSON(`https://open.spotify.com/oembed?url=${enc}`));
+        out.embed = iframeSrc(d.html) || out.embed;
+        break;
+      }
+      case 'soundcloud': {
+        const d = take(await fetchJSON(`https://soundcloud.com/oembed?format=json&url=${enc}`));
+        out.embed = iframeSrc(d.html) || out.embed;
         break;
       }
       case 'video': {
         try { out.title = decodeURIComponent(new URL(p.url).pathname.split('/').pop()).replace(/\.[a-z0-9]+$/i, ''); } catch { /* noop */ }
         break;
       }
-      default: {
-        // その他のサイト：noembed.com の対応プロバイダなら取得できる
-        const d = take(await fetchJSON(NOEMBED(p.url)));
-        const src = iframeSrc(d.html);
-        if (src) out.embed = src;
-      }
+      default:
+        out.supported = false;
     }
   } catch (e) { out.error = e.message; }
   out.ok = !!out.title;
@@ -1287,8 +1556,8 @@ async function fetchMeta(p) {
 async function refreshMeta(id, { silent = false, keepTitle = false } = {}) {
   const v = byId(id);
   if (!v) return;
-  const p = parseVideoUrl(v.url);
-  if (!p) return;
+  const p = parseUrl(v.url);
+  if (!p || p.service === 'other') return;
   const m = await fetchMeta(p);
   const cur = byId(id);
   if (!cur) return;
@@ -1297,6 +1566,7 @@ async function refreshMeta(id, { silent = false, keepTitle = false } = {}) {
   if (!keepTitle && m.title && m.title !== cur.title) { cur.title = m.title; changed = true; }
   if (m.author && !cur.author) { cur.author = m.author; changed = true; }
   if (m.videoId && !cur.videoId) { cur.videoId = m.videoId; changed = true; }
+  if (m.embed && !cur.embed && (p.service === 'spotify' || p.service === 'soundcloud')) { cur.embed = m.embed; changed = true; }
   if (changed) { save(); renderList(); if (playerDlg.open && player.id === id) renderPlayer(false); }
   if (!silent) toast(m.ok ? '最新の情報に更新しました' : '情報を取得できませんでした', m.ok ? 'success' : 'error');
 }
@@ -1318,8 +1588,12 @@ function embedSrc(v) {
   }
   return '';
 }
+const canPlay = v => !!v && (v.service === 'video' || !!embedSrc(v));
+const playsHere = v => state.settings.openMode !== 'site' && canPlay(v);
+
 function thumbCandidates(v) {
   const list = [];
+  if (v.image && imgUrls.has(v.image)) list.push(imgUrls.get(v.image));
   if (v.thumbnail) list.push(v.thumbnail);
   if (v.videoId) {
     if (v.service === 'youtube') list.push(`https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`, `https://i.ytimg.com/vi/${v.videoId}/mqdefault.jpg`);
@@ -1329,7 +1603,7 @@ function thumbCandidates(v) {
   return uniq(list);
 }
 function thumbHTML(v) {
-  const svc = svcOf(v);
+  const s = v.url ? siteOf(v.url) : { name: 'プレビュー', color: 'var(--faint)' };
   const c = thumbCandidates(v);
   let media = '';
   if (c.length) {
@@ -1338,45 +1612,67 @@ function thumbHTML(v) {
   } else if (v.service === 'video' && v.url) {
     media = `<video src="${esc(v.url)}#t=0.5" preload="metadata" muted playsinline tabindex="-1" aria-hidden="true"></video>`;
   }
-  return `<div class="thumb${v.vertical ? ' is-vertical' : ''}" style="--svc:${svc.color}"><div class="ph">${icon('play')}<span>${esc(svc.name)}</span></div>${media}</div>`;
+  return `<div class="thumb${v.vertical ? ' is-vertical' : ''}" style="--svc:${s.color}"><div class="ph">${icon('image')}<span>${esc(s.name)}</span></div>${media}</div>`;
 }
-const svcBadge = (v, extra = '') => { const s = svcOf(v); return `<i style="--svc:${s.color}"></i>${esc(s.name)}${extra}`; };
+const siteBadge = (url, extra = '') => { const s = siteOf(url); return `<i style="--svc:${s.color}"></i>${esc(s.name)}${extra}`; };
+const favHTML = s => `<span class="fav-ico" style="--svc:${s.color}" data-l="${esc((s.name.replace(/^www\./, '')[0] || '?').toUpperCase())}">${s.host ? `<img class="fav-img" src="https://${esc(s.host)}/favicon.ico" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</span>`;
 function catChip(name, asButton = true) {
   const tag = asButton ? 'button' : 'span';
-  const attrs = asButton ? ` type="button" data-action="cat" data-cat="${esc(name)}" title="「${esc(name || '未分類')}」の動画を表示"` : '';
+  const attrs = asButton ? ` type="button" data-action="cat" data-cat="${esc(name)}" title="「${esc(name || '未分類')}」を表示"` : '';
   return name
     ? `<${tag} class="cat-chip"${attrs} style="--h:${hueOf(name)}">${esc(name)}</${tag}>`
     : `<${tag} class="cat-chip none"${attrs}>未分類</${tag}>`;
 }
 
-// サムネイルの読み込み失敗：候補を順に試し、それでもだめなら代替表示（期限切れURLは自動で再取得）
+// 画像の読み込み失敗：候補を順に試し、だめなら代替表示
 const autoRefreshed = new Set();
 document.addEventListener('error', e => {
   const img = e.target;
-  if (!(img instanceof HTMLImageElement) || !img.closest('.thumb')) return;
+  if (!(img instanceof HTMLImageElement)) return;
+  if (img.classList.contains('fav-img')) { img.remove(); return; }
+  if (!img.closest('.thumb')) return;
   const fb = (img.dataset.fb || '').split('|').filter(Boolean);
   if (fb.length) { img.dataset.fb = fb.slice(1).join('|'); img.src = fb[0]; return; }
   img.classList.add('is-broken');
   if (img.classList.contains('bg')) return;
+  if (img.closest('#fPreview')) { onPreviewImageError(); return; }
   const host = img.closest('[data-id]');
   const v = host && byId(host.dataset.id);
-  if (v && !autoRefreshed.has(v.id) && ['tiktok', 'vimeo', 'dailymotion', 'other'].includes(v.service)) {
+  if (v && !v.image && !autoRefreshed.has(v.id) && ['tiktok', 'vimeo', 'dailymotion', 'spotify', 'soundcloud'].includes(v.service)) {
     autoRefreshed.add(v.id);
     refreshMeta(v.id, { silent: true, keepTitle: true });
+  }
+}, true);
+// 縦長の画像（イラスト・漫画など）は全体を見せる
+document.addEventListener('load', e => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || img.classList.contains('bg')) return;
+  const t = img.closest('.thumb');
+  if (!t || t.classList.contains('is-vertical')) return;
+  if (img.naturalHeight > img.naturalWidth * 1.08) {
+    t.classList.add('is-vertical');
+    const bg = document.createElement('img');
+    bg.className = 'bg'; bg.alt = ''; bg.setAttribute('aria-hidden', 'true');
+    bg.src = img.currentSrc || img.src;
+    t.insertBefore(bg, img);
   }
 }, true);
 
 /* ============================================================
    描画
    ============================================================ */
-const listEl = $('#list'), shelfEl = $('#shelf'), searchEl = $('#search'), searchBox = $('#searchBox');
-const serviceSel = $('#serviceFilter'), sortSel = $('#sortSelect');
+const listEl = $('#list'), shelfEl = $('#shelf'), searchEl = $('#search'), searchBox = $('#searchBox'), sortSel = $('#sortSelect');
 
 function counts() {
-  const c = { all: state.videos.length, fav: 0, none: 0, cat: {} };
+  const c = { all: 0, fav: 0, none: 0, cat: {}, sites: new Map(), tags: new Map() };
   for (const v of state.videos) {
+    c.all++;
     if (v.favorite) c.fav++;
     if (v.category) c.cat[v.category] = (c.cat[v.category] || 0) + 1; else c.none++;
+    const s = siteOf(v.url);
+    const e = c.sites.get(s.key);
+    if (e) e.n++; else c.sites.set(s.key, { ...s, n: 1 });
+    for (const t of v.tags) c.tags.set(t, (c.tags.get(t) || 0) + 1);
   }
   return c;
 }
@@ -1388,10 +1684,10 @@ function getFiltered() {
     if (ui.category === 'fav' && !v.favorite) return false;
     if (ui.category === 'none' && v.category) return false;
     if (ui.category.startsWith('cat:') && v.category !== ui.category.slice(4)) return false;
-    if (ui.service !== 'all' && v.service !== ui.service) return false;
+    if (ui.site && siteOf(v.url).key !== ui.site) return false;
     if (ui.tag && !v.tags.includes(ui.tag)) return false;
     if (terms.length) {
-      const hay = [v.title, v.memo, v.tags.join(' '), v.author].join(' ').toLowerCase();
+      const hay = [v.title, v.memo, v.tags.join(' '), v.author, siteOf(v.url).name, v.category].join(' ').toLowerCase();
       if (!terms.every(t => hay.includes(t))) return false;
     }
     return true;
@@ -1400,6 +1696,7 @@ function getFiltered() {
   const s = state.settings.sort;
   arr.sort((a, b) =>
     s === 'added-asc' ? a.addedAt - b.addedAt :
+    s === 'opened-desc' ? ((b.openedAt || 0) - (a.openedAt || 0)) || (b.addedAt - a.addedAt) :
     s === 'title-asc' ? coll.compare(a.title, b.title) :
     s === 'title-desc' ? coll.compare(b.title, a.title) :
     b.addedAt - a.addedAt);
@@ -1409,28 +1706,39 @@ function getFiltered() {
 function renderShelf() {
   const c = counts();
   if (ui.category.startsWith('cat:') && !state.categories.includes(ui.category.slice(4))) ui.category = 'all';
-  const item = (key, label, n, lead) =>
-    `<button type="button" class="shelf-item" data-filter="${esc(key)}" aria-current="${ui.category === key}">${lead}<span class="shelf-label">${esc(label)}</span><span class="shelf-count">${n}</span></button>`;
-  let html = item('all', 'すべて', c.all, icon('screen')) + item('fav', 'お気に入り', c.fav, icon('star'));
-  html += `<div class="shelf-head"><span>カテゴリ</span><button type="button" class="icon-btn sm" data-shelf="cats" aria-label="カテゴリを編集" title="カテゴリを編集">${icon('edit')}</button></div>`;
-  state.categories.forEach(name => { html += item('cat:' + name, name, c.cat[name] || 0, `<span class="dot" style="--h:${hueOf(name)}"></span>`); });
-  if (c.none || ui.category === 'none') html += item('none', '未分類', c.none, '<span class="dot none"></span>');
-  html += `<button type="button" class="shelf-edit" data-shelf="cats">${icon('edit')}<span class="shelf-label">カテゴリを編集</span></button>`;
-  shelfEl.innerHTML = html;
+  if (ui.site && !c.sites.has(ui.site)) ui.site = null;
+  if (ui.tag && !c.tags.has(ui.tag)) ui.tag = null;
+  const item = (attrs, current, label, n, lead) =>
+    `<button type="button" class="shelf-item" ${attrs} aria-current="${current}">${lead}<span class="shelf-label">${esc(label)}</span><span class="shelf-count">${n}</span></button>`;
+
+  let g1 = item('data-filter="all"', ui.category === 'all', 'すべて', c.all, icon('screen')) +
+           item('data-filter="fav"', ui.category === 'fav', 'お気に入り', c.fav, icon('star'));
+  g1 += `<div class="shelf-head"><span>カテゴリ</span><button type="button" class="icon-btn sm" data-shelf="cats" aria-label="カテゴリを編集" title="カテゴリを編集">${icon('edit')}</button></div>`;
+  state.categories.forEach(name => { g1 += item(`data-filter="cat:${esc(name)}"`, ui.category === 'cat:' + name, name, c.cat[name] || 0, `<span class="dot" style="--h:${hueOf(name)}"></span>`); });
+  if (c.none || ui.category === 'none') g1 += item('data-filter="none"', ui.category === 'none', '未分類', c.none, '<span class="dot none"></span>');
+  g1 += `<button type="button" class="shelf-edit" data-shelf="cats">${icon('edit')}<span class="shelf-label">カテゴリを編集</span></button>`;
+
+  const sites = [...c.sites.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'ja'));
+  const g2 = sites.length ? `<div class="shelf-head"><span>サイト</span></div><span class="row-label">サイト</span>` +
+    sites.map(s => item(`data-site="${esc(s.key)}" title="${esc(s.name)} だけを表示（もう一度押すと解除）"`, ui.site === s.key, s.name, s.n, favHTML(s))).join('') : '';
+
+  const tags = [...c.tags.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ja'));
+  const g3 = tags.length ? `<div class="shelf-head"><span>タグ</span></div><span class="row-label">タグ</span>` +
+    tags.map(([t, n]) => item(`data-tagf="${esc(t)}"`, ui.tag === t, t, n, '<span class="hash">#</span>')).join('') : '';
+
+  shelfEl.innerHTML = `<div class="shelf-group">${g1}</div>` + (g2 ? `<div class="shelf-group">${g2}</div>` : '') + (g3 ? `<div class="shelf-group">${g3}</div>` : '');
 }
 
 function renderToolbar(arr) {
-  const heading = ui.category === 'all' ? 'すべての動画' : ui.category === 'fav' ? 'お気に入り' : ui.category === 'none' ? '未分類' : ui.category.slice(4);
-  $('#listHeading').textContent = heading;
-  const narrowed = ui.q.trim() || ui.service !== 'all' || ui.tag;
-  $('#resultCount').textContent = state.videos.length ? (narrowed ? `${arr.length}本が該当` : `${arr.length}本`) : '';
-  $('#activeFilters').innerHTML = ui.tag ? `<button type="button" class="filter-pill" data-clear="tag" title="タグの絞り込みを解除">#${esc(ui.tag)}${icon('x')}</button>` : '';
-
-  const present = uniq(state.videos.map(v => v.service));
-  if (ui.service !== 'all' && !present.includes(ui.service)) ui.service = 'all';
-  serviceSel.innerHTML = `<option value="all">すべてのサービス</option>` +
-    Object.keys(SERVICES).filter(k => present.includes(k)).map(k => `<option value="${k}">${esc(SERVICES[k].name)}</option>`).join('');
-  serviceSel.value = ui.service;
+  const catLabel = ui.category === 'all' ? 'すべて' : ui.category === 'fav' ? 'お気に入り' : ui.category === 'none' ? '未分類' : ui.category.slice(4);
+  const siteName = ui.site ? (state.videos.map(v => siteOf(v.url)).find(s => s.key === ui.site) || {}).name || '' : '';
+  const siteAsHeading = ui.category === 'all' && ui.site;
+  $('#listHeading').textContent = siteAsHeading ? siteName : catLabel;
+  $('#resultCount').textContent = state.videos.length ? (ui.q.trim() ? `${arr.length}件が該当` : `${arr.length}件`) : '';
+  $('#activeFilters').innerHTML =
+    (ui.site && !siteAsHeading ? `<button type="button" class="filter-pill" data-clear="site" title="サイトの絞り込みを解除">${esc(siteName)}${icon('x')}</button>` : '') +
+    (siteAsHeading ? `<button type="button" class="filter-pill" data-clear="site" title="サイトの絞り込みを解除">解除${icon('x')}</button>` : '') +
+    (ui.tag ? `<button type="button" class="filter-pill" data-clear="tag" title="タグの絞り込みを解除">#${esc(ui.tag)}${icon('x')}</button>` : '');
   sortSel.value = state.settings.sort;
 }
 
@@ -1441,30 +1749,36 @@ function renderList() {
   const terms = searchTerms();
   listEl.dataset.view = state.settings.view;
   if (!state.videos.length) listEl.innerHTML = emptyHTML();
-  else if (!arr.length) listEl.innerHTML = `<div class="empty compact"><h2>条件に合う動画はありません</h2><p>キーワードやカテゴリ、サービスの絞り込みを変えてみてください。</p><button type="button" class="btn" data-action="clear-filters">絞り込みを解除</button></div>`;
+  else if (!arr.length) listEl.innerHTML = `<div class="empty compact"><h2>条件に合うブックマークはありません</h2><p>キーワードやカテゴリ、サイト、タグの絞り込みを変えてみてください。</p><button type="button" class="btn" data-action="clear-filters">絞り込みを解除</button></div>`;
   else listEl.innerHTML = state.settings.view === 'table' ? tableHTML(arr, terms) : `<div class="grid">${arr.map(v => cardHTML(v, terms)).join('')}</div>`;
 }
 function renderAll() { renderShelf(); renderList(); }
 
+function openAttrs(v) {
+  const here = playsHere(v);
+  return { here, label: here ? '再生' : 'サイトを開く', glyph: here ? `<span class="play-glyph">${icon('play')}</span>` : `<span class="play-glyph ext">${icon('external')}</span>` };
+}
 function cardHTML(v, terms) {
   const memo = memoSnippet(v.memo, terms);
   const title = v.title || '（タイトルなし）';
+  const o = openAttrs(v);
   return `<article class="item" data-id="${esc(v.id)}">
   <div class="item-media">
-    <button type="button" class="thumb-btn" data-action="play" aria-label="「${esc(title)}」を再生">
+    <a class="thumb-btn" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer" data-action="open" aria-label="「${esc(title)}」を${o.label}">
       ${thumbHTML(v)}
-      <span class="svc-badge">${svcBadge(v)}</span>
-      <span class="play-glyph">${icon('play')}</span>
-    </button>
+      <span class="svc-badge">${siteBadge(v.url)}</span>
+      ${o.glyph}
+    </a>
     <button type="button" class="fav-btn${v.favorite ? ' on' : ''}" data-action="fav" aria-pressed="${v.favorite}" aria-label="お気に入り" title="${v.favorite ? 'お気に入りから外す' : 'お気に入りに追加'}">${icon('star')}</button>
   </div>
   <div class="item-body">
-    <h3 class="item-title"><a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer" data-action="play">${hl(title, terms)}</a></h3>
+    <h3 class="item-title"><a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer" data-action="open">${hl(title, terms)}</a></h3>
     <div class="item-meta">
       ${catChip(v.category)}
       <time datetime="${new Date(v.addedAt).toISOString()}" title="${fmtDate(v.addedAt)} に追加">${relTime(v.addedAt)}</time>
       ${v.author ? `<span class="author" title="${esc(v.author)}">${hl(v.author, terms)}</span>` : ''}
       <span class="item-actions">
+        ${o.here ? `<a class="icon-btn sm" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer" data-action="visit" aria-label="サイトを開く" title="サイトを開く">${icon('external')}</a>` : ''}
         <button type="button" class="icon-btn sm" data-action="edit" aria-label="編集" title="編集">${icon('edit')}</button>
         <button type="button" class="icon-btn sm danger" data-action="delete" aria-label="削除" title="削除">${icon('trash')}</button>
       </span>
@@ -1483,6 +1797,8 @@ function tableHTML(arr, terms) {
   const rows = arr.map((v, i) => {
     const title = v.title || '（タイトルなし）';
     const memo = memoSnippet(v.memo, terms, 120);
+    const o = openAttrs(v);
+    const st = siteOf(v.url);
     const sub = [
       v.author ? `<span>${hl(v.author, terms)}</span>` : '',
       ...v.tags.map(t => `<button type="button" class="tag" data-action="tag" data-tag="${esc(t)}">#${hl(t, terms)}</button>`),
@@ -1490,13 +1806,13 @@ function tableHTML(arr, terms) {
     ].join('');
     return `<tr data-id="${esc(v.id)}">
     <td class="c-num">${i + 1}</td>
-    <td class="c-thumb"><button type="button" class="mini-thumb" data-action="play" aria-label="「${esc(title)}」を再生">${thumbHTML(v)}<span class="play-glyph sm">${icon('play')}</span></button></td>
-    <td class="c-title"><a class="row-title" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer" data-action="play">${hl(title, terms)}</a>${sub ? `<div class="row-sub">${sub}</div>` : ''}</td>
-    <td class="c-svc"><span class="svc">${svcBadge(v)}</span></td>
+    <td class="c-thumb"><a class="mini-thumb" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer" data-action="open" aria-label="「${esc(title)}」を${o.label}">${thumbHTML(v)}<span class="play-glyph sm${o.here ? '' : ' ext'}">${icon(o.here ? 'play' : 'external')}</span></a></td>
+    <td class="c-title"><a class="row-title" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer" data-action="open">${hl(title, terms)}</a>${sub ? `<div class="row-sub">${sub}</div>` : ''}</td>
+    <td class="c-svc"><button type="button" class="site-link" data-action="site" data-site="${esc(st.key)}" title="${esc(st.name)} だけを表示"><i style="--svc:${st.color}"></i>${esc(st.name)}</button></td>
     <td class="c-cat"><select class="cell-select${v.category ? '' : ' none'}" data-change="category" aria-label="カテゴリを変更" style="--h:${hueOf(v.category)}">${catOptions(v.category)}</select></td>
     <td class="c-date"><time datetime="${new Date(v.addedAt).toISOString()}">${fmtDate(v.addedAt)}</time></td>
     <td class="c-actions"><div class="row-actions">
-      <button type="button" class="icon-btn sm" data-action="play" aria-label="再生" title="再生">${icon('play-o')}</button>
+      <a class="icon-btn sm" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer" data-action="visit" aria-label="サイトを開く" title="サイトを開く">${icon('external')}</a>
       <button type="button" class="icon-btn sm fav${v.favorite ? ' on' : ''}" data-action="fav" aria-pressed="${v.favorite}" aria-label="お気に入り" title="${v.favorite ? 'お気に入りから外す' : 'お気に入りに追加'}">${icon('star')}</button>
       <button type="button" class="icon-btn sm" data-action="edit" aria-label="編集" title="編集">${icon('edit')}</button>
       <button type="button" class="icon-btn sm danger" data-action="delete" aria-label="削除" title="削除">${icon('trash')}</button>
@@ -1508,7 +1824,7 @@ function tableHTML(arr, terms) {
     <th class="c-num" scope="col">#</th>
     <th class="c-thumb" scope="col"><span class="sr-only">サムネイル</span></th>
     <th class="c-title" scope="col" aria-sort="${ariaSort('title')}"><button type="button" class="th-sort" data-action="sort" data-key="title">タイトル${sortIco('title')}</button></th>
-    <th class="c-svc" scope="col">サービス</th>
+    <th class="c-svc" scope="col">サイト</th>
     <th class="c-cat" scope="col">カテゴリ</th>
     <th class="c-date" scope="col" aria-sort="${ariaSort('added')}"><button type="button" class="th-sort" data-action="sort" data-key="added">追加日時${sortIco('added')}</button></th>
     <th class="c-actions" scope="col">操作</th>
@@ -1517,16 +1833,15 @@ function tableHTML(arr, terms) {
 }
 
 function emptyHTML() {
-  const svcs = ['youtube', 'vimeo', 'tiktok', 'niconico', 'dailymotion', 'video'];
   return `<div class="empty">
   <div class="empty-art" aria-hidden="true"><span></span><span></span><span></span></div>
-  <h2>まだ動画がありません</h2>
-  <p>動画のURLを貼り付けると、タイトルとサムネイルを自動で取り込みます。自動で取れないサイトは手入力で登録できます。</p>
+  <h2>まだブックマークがありません</h2>
+  <p>動画・イラスト・漫画など、どのサイトのURLでも登録できます。YouTube などはタイトルとサムネイルを自動で取り込み、それ以外のサイトは画像を選ぶか貼り付けてサムネイルにできます。</p>
   <div class="empty-actions">
-    <button type="button" class="btn primary" data-action="add">${icon('plus')}動画を追加</button>
-    <button type="button" class="btn" data-action="samples">サンプルを3本追加</button>
+    <button type="button" class="btn primary" data-action="add">${icon('plus')}追加</button>
+    <button type="button" class="btn" data-action="samples">サンプルを4件追加</button>
+    <button type="button" class="btn" data-action="bookmarklet">${icon('bookmark')}他のサイトから追加するボタン</button>
   </div>
-  <ul class="svc-list">${svcs.map(k => `<li class="svc"><i style="--svc:${SERVICES[k].color}"></i>${SERVICES[k].name}</li>`).join('')}</ul>
   <p class="empty-tip">ページ上で Ctrl+V（Mac は ⌘V）を押すか、URLをドラッグ＆ドロップしても追加できます。</p>
 </div>`;
 }
@@ -1545,10 +1860,19 @@ function flash(id) {
    操作
    ============================================================ */
 function setFilter(key) { ui.category = key; renderAll(); }
+function setSite(key) { ui.site = ui.site === key ? null : key; renderAll(); }
+function setTag(t) { ui.tag = ui.tag === t ? null : t; renderAll(); }
 function clearFilters() {
   ui.q = ''; searchEl.value = ''; searchBox.classList.remove('has-value');
-  ui.service = 'all'; ui.tag = null; ui.category = 'all';
+  ui.site = null; ui.tag = null; ui.category = 'all';
   renderAll();
+}
+function markOpened(id) {
+  const v = byId(id);
+  if (!v) return;
+  v.openedAt = Date.now();
+  saveNow(); // 新しいタブに切り替わると、このタブのタイマーが止まることがあるため即保存
+  if (state.settings.sort === 'opened-desc') setTimeout(renderList, 400);
 }
 function toggleFav(id) {
   const v = byId(id);
@@ -1589,49 +1913,70 @@ function applyTheme() {
   btn.title = btn.getAttribute('aria-label');
 }
 function toggleTheme() {
-  const cur = document.documentElement.dataset.theme;
-  state.settings.theme = cur === 'dark' ? 'light' : 'dark';
+  state.settings.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   save(); applyTheme();
+}
+function syncMenuState() {
+  $('[data-menu="openmode"]').setAttribute('aria-checked', String(state.settings.openMode !== 'site'));
 }
 
 async function addSamples() {
   const now = Date.now();
   const items = SAMPLES.map((s, i) => {
-    const p = parseVideoUrl(s.url);
+    const p = parseUrl(s.url);
     return normalizeVideo({ ...s, url: p.url, service: p.service, videoId: p.videoId, addedAt: now - i * 60000 });
   });
   const added = items.filter(v => !state.videos.some(x => x.url === v.url));
   if (!added.length) { toast('サンプルはすでに追加されています', 'info'); return; }
   added.forEach(v => { state.videos.push(v); ensureCategory(v.category); });
   save(); renderAll();
-  toast(`サンプルを${added.length}本追加しました`, 'success');
+  toast(`サンプルを${added.length}件追加しました`, 'success');
   added.forEach(v => refreshMeta(v.id, { silent: true, keepTitle: v.service !== 'vimeo' }));
 }
 
-function exportJSON() {
-  const data = JSON.stringify({ app: 'vidshelf', version: 1, exportedAt: new Date().toISOString(), categories: state.categories, videos: state.videos }, null, 2);
+async function exportJSON() {
+  const images = {};
+  if (idbOk) {
+    try {
+      const all = await idb.all();
+      for (const v of state.videos) if (v.image && all.has(v.image)) images[v.image] = all.get(v.image);
+    } catch (e) { console.warn(e); }
+  }
+  const data = JSON.stringify({ app: 'vidshelf', version: 2, exportedAt: new Date().toISOString(), categories: state.categories, videos: state.videos, images }, null, 1);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   const d = new Date();
   a.download = `vidshelf-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.json`;
   document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  toast(`${state.videos.length}本の動画を書き出しました`, 'success');
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  const n = Object.keys(images).length;
+  toast(`${state.videos.length}件を書き出しました${n ? `（画像${n}枚を含む）` : ''}`, 'success');
 }
 async function importJSON(file) {
   let d;
   try { d = JSON.parse(await file.text()); } catch { toast('JSONとして読み込めませんでした。書き出したファイルを選んでください。', 'error'); return; }
   const vids = (Array.isArray(d) ? d : (d.videos || [])).map(normalizeVideo).filter(Boolean);
   const cats = Array.isArray(d.categories) ? d.categories.filter(c => typeof c === 'string') : [];
-  if (!vids.length) { toast('読み込める動画が見つかりませんでした', 'error'); return; }
-  let mode = 'merge';
+  const images = d && typeof d.images === 'object' && d.images ? d.images : {};
+  if (!vids.length) { toast('読み込めるブックマークが見つかりませんでした', 'error'); return; }
+  let mode = state.videos.length ? 'merge' : 'replace';
   if (state.videos.length) {
     mode = await ask({
       title: 'JSONを読み込む',
-      message: `${vids.length}本の動画が見つかりました。\n今の${state.videos.length}本に追加するか、置き換えるかを選んでください。`,
+      message: `${vids.length}件のブックマークが見つかりました。\n今の${state.videos.length}件に追加するか、置き換えるかを選んでください。`,
       buttons: [{ label: 'キャンセル', value: null }, { label: '置き換える', value: 'replace', kind: 'danger' }, { label: '追加する', value: 'merge', kind: 'primary' }],
     });
     if (!mode) return;
+  }
+  // 画像を IndexedDB へ（使えなければ記録に直接埋め込む）
+  for (const v of vids) {
+    if (!v.image) continue;
+    const data = images[v.image];
+    if (typeof data !== 'string' || !/^data:image\//.test(data)) { v.image = ''; continue; }
+    if (idbOk) {
+      try { await idb.put(v.image, data); setImgUrl(v.image, data); continue; } catch { /* fallthrough */ }
+    }
+    v.thumbnail = data; v.image = '';
   }
   let added = 0;
   if (mode === 'replace') {
@@ -1643,28 +1988,28 @@ async function importJSON(file) {
     cats.forEach(ensureCategory);
   }
   state.videos.forEach(v => v.category && ensureCategory(v.category));
-  ui.category = 'all'; ui.tag = null;
+  ui.category = 'all'; ui.tag = null; ui.site = null;
   save(); renderAll();
-  toast(mode === 'replace' ? `${added}本の動画に置き換えました` : (added ? `${added}本の動画を追加しました` : '新しく追加する動画はありませんでした（すべて登録済み）'), added ? 'success' : 'info');
+  toast(mode === 'replace' ? `${added}件に置き換えました` : (added ? `${added}件を追加しました` : '新しく追加するものはありませんでした（すべて登録済み）'), added ? 'success' : 'info');
 }
 async function clearAll() {
-  if (!state.videos.length) { toast('削除する動画はありません', 'info'); return; }
+  if (!state.videos.length) { toast('削除するブックマークはありません', 'info'); return; }
   const r = await ask({
-    title: 'すべての動画を削除しますか？',
-    message: `${state.videos.length}本の動画とメモが削除されます。カテゴリは残ります。`,
+    title: 'すべてのブックマークを削除しますか？',
+    message: `${state.videos.length}件のブックマークとメモが削除されます。カテゴリは残ります。`,
     buttons: [{ label: 'キャンセル', value: null }, { label: 'すべて削除', value: 'ok', kind: 'danger' }],
   });
   if (r !== 'ok') return;
   const backup = state.videos;
   state.videos = [];
   save(); renderAll();
-  toast(`${backup.length}本の動画を削除しました`, 'info', { duration: 8000, action: { label: '元に戻す', fn: () => { state.videos = backup.concat(state.videos); save(); renderAll(); } } });
+  toast(`${backup.length}件を削除しました`, 'info', { duration: 8000, action: { label: '元に戻す', fn: () => { state.videos = backup.concat(state.videos); save(); renderAll(); } } });
 }
 
 /* ============================================================
    ダイアログ共通
    ============================================================ */
-const editDlg = $('#editDialog'), playerDlg = $('#playerDialog'), catDlg = $('#catDialog'), askDlg = $('#askDialog');
+const editDlg = $('#editDialog'), playerDlg = $('#playerDialog'), catDlg = $('#catDialog'), askDlg = $('#askDialog'), bmDlg = $('#bmDialog');
 const toastsEl = $('#toasts');
 const dlgStack = [];
 
@@ -1689,7 +2034,7 @@ function closeModal(d) {
   timer = setTimeout(done, 320);
   d.classList.add('closing');
 }
-[editDlg, playerDlg, catDlg, askDlg].forEach(d => {
+[editDlg, playerDlg, catDlg, askDlg, bmDlg].forEach(d => {
   let downOnBackdrop = false;
   d.addEventListener('mousedown', e => { downOnBackdrop = e.target === d; });
   d.addEventListener('click', e => {
@@ -1764,33 +2109,50 @@ function toast(msg, type = 'info', opts = {}) {
    追加・編集ダイアログ
    ============================================================ */
 const fUrl = $('#fUrl'), fTitle = $('#fTitle'), fThumb = $('#fThumb'), fMemo = $('#fMemo'), fEmbed = $('#fEmbed'),
-      fStart = $('#fStart'), fFav = $('#fFav'), fFetch = $('#fFetch'), fStatus = $('#fStatus'), fTagInput = $('#fTagInput');
-const ed = { id: null, parsed: null, meta: null, touchedTitle: false, touchedThumb: false, autoEmbed: '', cat: '', tags: [], lastUrl: '', seq: 0, timer: null };
+      fStart = $('#fStart'), fFav = $('#fFav'), fFetch = $('#fFetch'), fStatus = $('#fStatus'), fTagInput = $('#fTagInput'),
+      fPreview = $('#fPreview'), fThumbHint = $('#fThumbHint'), fPasteZone = $('#fPasteZone'), fImageFile = $('#fImageFile');
+const ed = {
+  id: null, parsed: null, meta: null, touchedTitle: false, touchedThumb: false, autoEmbed: '', cat: '', tags: [], lastUrl: '', seq: 0, timer: null,
+  imageId: '', newImage: null, removeImage: false,
+};
 
 function setStatus(msg, kind = '') {
   fStatus.className = 'hint' + (kind ? ' ' + kind : '');
   const ic = kind === 'ok' ? icon('check') : kind === 'warn' ? icon('alert') : kind === 'busy' ? '<span class="spin" aria-hidden="true" style="margin-top:3px"></span>' : '';
-  fStatus.innerHTML = ic + `<span>${esc(msg)}</span>`;
+  fStatus.innerHTML = msg ? ic + `<span>${esc(msg)}</span>` : '';
+}
+function thumbHint(msg, kind = '') {
+  fThumbHint.className = 'hint' + (kind ? ' ' + kind : '');
+  fThumbHint.innerHTML = msg ? (kind === 'ok' ? icon('check') : kind === 'warn' ? icon('alert') : '') + `<span>${esc(msg)}</span>` : '';
 }
 function setBusy(busy) {
   fFetch.disabled = busy;
   fFetch.innerHTML = busy ? '<span class="spin" aria-hidden="true"></span><span>取得中</span>' : `${icon('refresh')}<span>${ed.id ? '再取得' : '情報を取得'}</span>`;
 }
-function updateServiceBadge() { /* プレビュー内のバッジとして描画 */ updatePreview(); }
-function updatePreview() {
+const hasLocalImage = () => !!ed.newImage || (!!ed.imageId && !ed.removeImage);
+function editorTemp() {
   const p = ed.parsed;
   const m = ed.meta && p && ed.lastUrl === p.url ? ed.meta : null;
-  const temp = {
+  return {
+    url: p ? p.url : '',
     service: p ? p.service : 'other',
     videoId: (m && m.videoId) || (p && p.videoId) || null,
-    thumbnail: safeUrl(fThumb.value, true),
     vertical: !!(m ? m.vertical : p && p.vertical),
-    url: p ? p.url : '',
+    image: ed.newImage || ed.removeImage ? '' : ed.imageId,
+    thumbnail: ed.newImage ? ed.newImage.data : safeUrl(fThumb.value, true),
   };
-  const box = $('#fPreview');
-  box.classList.toggle('is-empty', !p);
-  if (!p) { box.innerHTML = `<div class="thumb" style="--svc:var(--faint)"><div class="ph">${icon('play')}<span>プレビュー</span></div></div>`; return; }
-  box.innerHTML = thumbHTML(temp) + `<span class="svc-badge">${svcBadge(temp, temp.videoId ? ` <span class="vid">${esc(temp.videoId)}</span>` : '')}</span>`;
+}
+function updatePreview() {
+  const p = ed.parsed;
+  const temp = editorTemp();
+  const empty = !p && !hasLocalImage() && !temp.thumbnail;
+  fPreview.classList.toggle('is-empty', empty);
+  fPreview.innerHTML = thumbHTML(temp) + (p ? `<span class="svc-badge">${siteBadge(p.url, temp.videoId ? ` <span class="vid">${esc(temp.videoId)}</span>` : '')}</span>` : '');
+  $('#fImageClear').hidden = !(hasLocalImage() || fThumb.value.trim());
+}
+function onPreviewImageError() {
+  if (hasLocalImage()) return;
+  thumbHint('この画像は読み込めませんでした（サイトが外部からの表示を拒否している可能性があります）。「画像を選ぶ」か「貼り付け」で設定してください。', 'warn');
 }
 function renderCatPicker() {
   const opts = ['', ...state.categories];
@@ -1816,43 +2178,123 @@ function commitTagInput() {
   renderTags();
 }
 
-function openEditor(id = null, presetUrl = '') {
+async function useImageBlob(blob) {
+  try {
+    thumbHint('画像を読み込んでいます…');
+    ed.newImage = await fileToThumb(blob);
+    ed.removeImage = false;
+    fPasteZone.hidden = true;
+    updatePreview();
+    thumbHint('画像を設定しました。保存すると反映されます。', 'ok');
+  } catch {
+    thumbHint('画像として読み込めませんでした。JPEG・PNG などの画像を選んでください。', 'warn');
+  }
+}
+function imageFromDataTransfer(dt) {
+  if (!dt) return null;
+  for (const f of dt.files || []) if (/^image\//.test(f.type)) return f;
+  for (const it of dt.items || []) if (it.kind === 'file' && /^image\//.test(it.type)) return it.getAsFile();
+  return null;
+}
+async function pasteFromClipboard() {
+  if (navigator.clipboard && navigator.clipboard.read) {
+    try {
+      const items = await navigator.clipboard.read();
+      for (const it of items) {
+        const type = it.types.find(t => t.startsWith('image/'));
+        if (type) { await useImageBlob(await it.getType(type)); return; }
+      }
+      thumbHint('クリップボードに画像がありません。画像をコピーしてからもう一度押してください。', 'warn');
+      return;
+    } catch { /* 許可されない環境では貼り付け欄を使う */ }
+  }
+  fPasteZone.hidden = false;
+  fPasteZone.focus();
+  thumbHint('貼り付け欄を長押し（パソコンは Ctrl+V / ⌘V）して画像を貼り付けてください。');
+}
+fPasteZone.addEventListener('paste', e => {
+  e.preventDefault();
+  e.stopPropagation();
+  const f = imageFromDataTransfer(e.clipboardData);
+  fPasteZone.innerHTML = '';
+  if (f) useImageBlob(f);
+  else thumbHint('画像が見つかりませんでした。画像そのもの（スクリーンショットなど）をコピーしてください。', 'warn');
+});
+fPasteZone.addEventListener('input', () => {
+  const img = fPasteZone.querySelector('img');
+  fPasteZone.innerHTML = '';
+  if (img && /^(data|blob):/.test(img.src)) fetch(img.src).then(r => r.blob()).then(useImageBlob).catch(() => thumbHint('画像を読み込めませんでした。', 'warn'));
+});
+$('#fImagePick').addEventListener('click', () => fImageFile.click());
+fImageFile.addEventListener('change', () => { const f = fImageFile.files[0]; if (f) useImageBlob(f); fImageFile.value = ''; });
+$('#fPasteBtn').addEventListener('click', pasteFromClipboard);
+$('#fImageClear').addEventListener('click', () => {
+  if (ed.newImage) ed.newImage = null;
+  else if (ed.imageId && !ed.removeImage) ed.removeImage = true;
+  else { fThumb.value = ''; ed.touchedThumb = true; }
+  thumbHint('');
+  updatePreview();
+});
+// ダイアログ内のどこで画像を貼り付けても使えるように
+editDlg.addEventListener('paste', e => {
+  const f = imageFromDataTransfer(e.clipboardData);
+  if (f) { e.preventDefault(); useImageBlob(f); }
+});
+editDlg.addEventListener('dragover', e => {
+  if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); fPreview.classList.add('drop-over'); }
+});
+editDlg.addEventListener('dragleave', e => { if (e.target === fPreview || !editDlg.contains(e.relatedTarget)) fPreview.classList.remove('drop-over'); });
+editDlg.addEventListener('drop', e => {
+  fPreview.classList.remove('drop-over');
+  const f = imageFromDataTransfer(e.dataTransfer);
+  if (f) { e.preventDefault(); useImageBlob(f); }
+});
+
+function openEditor(id = null, presetUrl = '', preset = {}) {
   const v = id ? byId(id) : null;
   ed.id = v ? v.id : null;
   ed.seq++;
   ed.meta = null;
   ed.lastUrl = v ? v.url : '';
-  ed.touchedTitle = !!v;
-  ed.touchedThumb = !!v;
+  ed.touchedTitle = !!v || !!preset.title;
+  ed.touchedThumb = !!v || !!preset.image;
   ed.autoEmbed = '';
+  ed.imageId = v ? v.image : '';
+  ed.newImage = null;
+  ed.removeImage = false;
   ed.cat = v ? v.category : (ui.category.startsWith('cat:') ? ui.category.slice(4) : '');
   ed.tags = v ? [...v.tags] : (ui.tag ? [ui.tag] : []);
-  $('#editTitle').textContent = v ? '動画を編集' : '動画を追加';
+  $('#editTitle').textContent = v ? 'ブックマークを編集' : 'ブックマークを追加';
   $('#fSubmit').textContent = v ? '変更を保存' : '追加する';
   fUrl.value = v ? v.url : presetUrl;
   fUrl.classList.remove('invalid');
-  fTitle.value = v ? v.title : '';
-  fThumb.value = v ? v.thumbnail : '';
-  fMemo.value = v ? v.memo : '';
+  fTitle.value = v ? v.title : (preset.title || '');
+  fTitle.placeholder = 'タイトル';
+  fThumb.value = v ? (v.thumbnail.startsWith('data:') ? '' : v.thumbnail) : (preset.image || '');
+  fMemo.value = v ? v.memo : (preset.note || '');
   fEmbed.value = v ? v.embed : '';
   fStart.value = v && v.start ? v.start : '';
   fFav.checked = v ? v.favorite : ui.category === 'fav';
   fTagInput.value = '';
+  fPasteZone.hidden = true;
+  fPasteZone.innerHTML = '';
+  if (v && v.thumbnail.startsWith('data:')) ed.newImage = { data: v.thumbnail }; // 端末内保存できなかった古い画像は保存時に移し替える
   $('#fTitleField').classList.remove('needs');
   $('#fAdvanced').open = !!(v && (v.embed || v.start));
-  ed.parsed = parseVideoUrl(fUrl.value);
+  ed.parsed = parseUrl(fUrl.value);
   setBusy(false);
   setStatus(v ? 'URLを変えたときや、情報を更新したいときは「再取得」を押してください。' : DEFAULT_HINT);
+  thumbHint('');
   renderCatPicker(); renderTags(); updatePreview();
   showModal(editDlg);
   requestAnimationFrame(() => (v ? fTitle : fUrl).focus());
-  if (presetUrl) onUrlChange(true);
+  if (presetUrl) onUrlChange(false);
 }
 
 async function onUrlChange(force = false) {
   clearTimeout(ed.timer);
   const raw = fUrl.value.trim();
-  const p = parseVideoUrl(raw);
+  const p = parseUrl(raw);
   ed.parsed = p;
   fUrl.classList.remove('invalid');
   if (!p) {
@@ -1861,43 +2303,47 @@ async function onUrlChange(force = false) {
     updatePreview();
     return;
   }
+  fTitle.placeholder = guessTitle(p.url) || 'タイトル';
   if (!force && p.url === ed.lastUrl) { updatePreview(); return; }
   ed.lastUrl = p.url;
   const seq = ++ed.seq;
   ed.meta = null;
   updatePreview();
-  setBusy(true);
-  setStatus(`${SERVICES[p.service].name === 'その他' ? 'ページ' : SERVICES[p.service].name}から情報を取得しています…`, 'busy');
+  const supported = p.service !== 'other';
+  if (supported) { setBusy(true); setStatus(`${SERVICES[p.service]}から情報を取得しています…`, 'busy'); }
   const m = await fetchMeta(p);
   if (seq !== ed.seq || !editDlg.open) return;
   setBusy(false);
   ed.meta = m;
 
   if (m.title && (force || !ed.touchedTitle || !fTitle.value.trim())) { fTitle.value = m.title; ed.touchedTitle = false; }
-  if (m.thumbnail && (force || !ed.touchedThumb || !fThumb.value.trim())) { fThumb.value = m.thumbnail; ed.touchedThumb = false; }
+  if (m.thumbnail && !hasLocalImage() && (force || !ed.touchedThumb || !fThumb.value.trim())) { fThumb.value = m.thumbnail; ed.touchedThumb = false; }
   const emb = m.embed || '';
   if (emb && (!fEmbed.value.trim() || fEmbed.value === ed.autoEmbed)) { fEmbed.value = emb; ed.autoEmbed = emb; }
   else if (!emb && ed.autoEmbed && fEmbed.value === ed.autoEmbed) { fEmbed.value = ''; ed.autoEmbed = ''; }
   if (p.start && !fStart.value) fStart.value = p.start;
   updatePreview();
 
-  const hasThumb = !!(fThumb.value.trim() || thumbCandidates({ ...p, videoId: m.videoId || p.videoId }).length);
+  const hasThumb = hasLocalImage() || !!fThumb.value.trim() || thumbCandidates({ ...p, videoId: m.videoId || p.videoId }).length > 0;
   const titleOk = !!fTitle.value.trim();
+  const siteName = siteOf(p.url).name;
   $('#fTitleField').classList.toggle('needs', !titleOk);
-  if (m.title && hasThumb) setStatus('タイトルとサムネイルを取得しました。', 'ok');
-  else if (m.title) setStatus('タイトルを取得しました。サムネイルは必要なら画像URLを入力してください。', 'ok');
-  else if (hasThumb) setStatus('サムネイルを設定しました。タイトルは自動で取得できなかったので、入力してください。', 'warn');
-  else setStatus('このURLからは自動で取得できませんでした。タイトルとサムネイル画像のURLを入力してください。', 'warn');
-  if (!titleOk && document.activeElement !== fUrl) fTitle.focus();
+  if (m.ok && hasThumb) setStatus('タイトルとサムネイルを取得しました。', 'ok');
+  else if (m.ok) setStatus('タイトルを取得しました。サムネイルは画像を選ぶか貼り付けてください。', 'ok');
+  else if (supported && hasThumb && !titleOk) setStatus('サムネイルを設定しました。タイトルは自動で取得できなかったので、入力してください。', 'warn');
+  else if (supported && !titleOk) setStatus('自動で取得できませんでした。タイトルを入力し、必要なら画像を選ぶか貼り付けてください。', 'warn');
+  else if (titleOk && hasThumb) setStatus(`${siteName} のタイトルと画像を設定しました。画像が表示されないときは、画像を選ぶか貼り付けてください。`, 'ok');
+  else if (titleOk) setStatus(`${siteName} はサムネイルを自動で取得できないサイトです。画像を選ぶか貼り付けてください（なしでも登録できます）。`);
+  else setStatus(`${siteName} は自動取得に対応していません。タイトルを入力してください（空欄なら「${fTitle.placeholder}」で登録します）。サムネイルは画像を選ぶか貼り付けて設定できます。`);
 }
 
 fUrl.addEventListener('input', () => { clearTimeout(ed.timer); ed.timer = setTimeout(() => onUrlChange(false), 550); });
-fUrl.addEventListener('paste', () => setTimeout(() => onUrlChange(false), 0));
+fUrl.addEventListener('paste', e => { if (imageFromDataTransfer(e.clipboardData)) return; setTimeout(() => onUrlChange(false), 0); });
 fUrl.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); onUrlChange(true); } });
 fFetch.addEventListener('click', () => onUrlChange(true));
 fTitle.addEventListener('input', () => { ed.touchedTitle = !!fTitle.value.trim(); if (fTitle.value.trim()) $('#fTitleField').classList.remove('needs'); });
 let thumbTimer;
-fThumb.addEventListener('input', () => { ed.touchedThumb = !!fThumb.value.trim(); clearTimeout(thumbTimer); thumbTimer = setTimeout(updatePreview, 250); });
+fThumb.addEventListener('input', () => { ed.touchedThumb = !!fThumb.value.trim(); thumbHint(''); clearTimeout(thumbTimer); thumbTimer = setTimeout(updatePreview, 250); });
 
 $('#fTags').addEventListener('click', e => {
   const b = e.target.closest('[data-untag]');
@@ -1942,10 +2388,10 @@ $('#fCats').addEventListener('click', e => {
 $('#editForm').addEventListener('submit', async e => {
   e.preventDefault();
   const raw = fUrl.value.trim();
-  const p = parseVideoUrl(raw);
+  const p = parseUrl(raw);
   if (!p) {
     fUrl.classList.add('invalid');
-    setStatus('動画のURLを入力してください。', 'warn');
+    setStatus('URLを入力してください。', 'warn');
     fUrl.focus();
     return;
   }
@@ -1954,16 +2400,17 @@ $('#editForm').addEventListener('submit', async e => {
   const existing = ed.id ? byId(ed.id) : null;
   const sameUrl = !!existing && existing.url === p.url;
   const videoId = (m && m.videoId) || p.videoId || (sameUrl ? existing.videoId : null);
+  const finalUrl = (m && m.url) || p.url;
 
   if (!existing) {
-    const dup = state.videos.find(v => v.url === p.url || (videoId && v.service === p.service && v.videoId === videoId));
+    const dup = state.videos.find(v => v.url === finalUrl || v.url === p.url || (videoId && v.service === p.service && v.videoId === videoId));
     if (dup) {
       const r = await ask({
-        title: 'この動画は登録済みです',
+        title: 'このページは登録済みです',
         message: `「${trunc(dup.title, 40)}」として登録されています。`,
-        buttons: [{ label: 'キャンセル', value: null }, { label: '登録済みの動画を開く', value: 'open' }, { label: '重複して追加', value: 'add', kind: 'primary' }],
+        buttons: [{ label: 'キャンセル', value: null }, { label: '登録済みのものを編集', value: 'open' }, { label: '重複して追加', value: 'add', kind: 'primary' }],
       });
-      if (r === 'open') { closeModal(editDlg); openPlayer(dup.id); return; }
+      if (r === 'open') { closeModal(editDlg); setTimeout(() => openEditor(dup.id), 200); return; }
       if (r !== 'add') return;
     }
   }
@@ -1971,21 +2418,31 @@ $('#editForm').addEventListener('submit', async e => {
   let embed = fEmbed.value.trim();
   if (/<iframe/i.test(embed)) embed = iframeSrc(embed);
   embed = safeUrl(embed);
-  const svcName = SERVICES[p.service].name;
-  let fallbackTitle = videoId ? `${svcName} ${videoId}` : '';
-  if (!fallbackTitle) { try { fallbackTitle = new URL(p.url).hostname; } catch { fallbackTitle = p.url; } }
+
+  // 画像の確定
+  let imageId = existing ? existing.image : '';
+  let thumbnail = safeUrl(fThumb.value, true);
+  if (ed.newImage) {
+    let stored = false;
+    if (idbOk) {
+      const nid = newImageId();
+      try { await idb.put(nid, ed.newImage.data); setImgUrl(nid, ed.newImage.data); if (imageId) dropImage(imageId); imageId = nid; stored = true; } catch { /* fallthrough */ }
+    }
+    if (!stored) { thumbnail = ed.newImage.data; if (imageId) dropImage(imageId); imageId = ''; }
+  } else if (ed.removeImage && imageId) { dropImage(imageId); imageId = ''; }
 
   const before = existing ? { url: existing.url, embed: existing.embed, start: existing.start } : null;
-  const v = existing || { id: uid(), addedAt: Date.now() };
+  const v = existing || { id: uid(), addedAt: Date.now(), openedAt: 0 };
   Object.assign(v, {
-    url: (m && m.url) || p.url,
+    url: finalUrl,
     service: p.service,
     videoId,
     hash: (m && m.hash) || p.hash || (sameUrl ? existing.hash : null),
     vertical: m ? !!m.vertical : (sameUrl ? existing.vertical : !!p.vertical),
     start: Math.max(0, parseInt(fStart.value, 10) || 0),
-    title: fTitle.value.trim() || fallbackTitle,
-    thumbnail: safeUrl(fThumb.value, true),
+    title: fTitle.value.trim() || guessTitle(finalUrl) || finalUrl,
+    thumbnail,
+    image: imageId,
     embed,
     author: (m && m.author) || (sameUrl ? existing.author : '') || '',
     category: ed.cat,
@@ -2014,9 +2471,12 @@ const pStage = $('#pStage'), pStageWrap = $('#pStageWrap'), pMemo = $('#pMemo'),
 const player = { id: null, list: [], memoTimer: null, dirty: false };
 
 function openPlayer(id) {
-  if (!byId(id)) return;
-  player.list = currentList.includes(id) ? currentList.slice() : [id];
+  const v = byId(id);
+  if (!v) return;
+  const playable = currentList.filter(x => canPlay(byId(x)));
+  player.list = playable.includes(id) ? playable : [id];
   player.id = id;
+  markOpened(id);
   renderPlayer(true);
   showModal(playerDlg);
 }
@@ -2034,7 +2494,7 @@ function renderPlayer(reloadStage = true) {
       pStageWrap.classList.remove('is-vertical');
       pStage.innerHTML = `<div class="no-embed">${thumbHTML({ ...v, vertical: false })}
         <div class="no-embed-msg">
-          <p>この動画はここでは再生できません。</p>
+          <p>このページはここでは表示できません。</p>
           <p class="sub">元のページで開くか、編集画面の「詳細設定」で埋め込みプレイヤーのURLを指定してください。</p>
           <div class="row">
             <a class="btn primary" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${icon('external')}元のページで開く</a>
@@ -2043,7 +2503,7 @@ function renderPlayer(reloadStage = true) {
         </div></div>`;
     }
   }
-  $('#pSvc').innerHTML = svcBadge(v);
+  $('#pSvc').innerHTML = siteBadge(v.url);
   $('#pTitle').textContent = v.title || '（タイトルなし）';
   $('#pMeta').innerHTML = (v.author ? `<span>${esc(v.author)}</span>` : '') + `<span>${fmtDate(v.addedAt)} に追加</span>`;
   $('#pTags').innerHTML = catChip(v.category, false) + v.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('');
@@ -2071,6 +2531,7 @@ function stepPlayer(d) {
   if (i < 0 || i >= player.list.length) return;
   flushMemo();
   player.id = player.list[i];
+  markOpened(player.id);
   renderPlayer(true);
 }
 pMemo.addEventListener('input', () => {
@@ -2115,7 +2576,7 @@ function renderCatList() {
   catListEl.innerHTML = n ? state.categories.map((name, i) => `<li class="cat-row" data-i="${i}">
     <span class="dot" style="--h:${hueOf(name)}"></span>
     <input class="input sm" value="${esc(name)}" data-old="${esc(name)}" maxlength="24" aria-label="カテゴリ名">
-    <span class="cat-count">${c[name] || 0}本</span>
+    <span class="cat-count">${c[name] || 0}件</span>
     <button type="button" class="icon-btn sm" data-cat="up" aria-label="上へ移動" ${i === 0 ? 'disabled' : ''}>${icon('up')}</button>
     <button type="button" class="icon-btn sm" data-cat="down" aria-label="下へ移動" ${i === n - 1 ? 'disabled' : ''}>${icon('dn')}</button>
     <button type="button" class="icon-btn sm danger" data-cat="del" aria-label="「${esc(name)}」を削除">${icon('trash')}</button>
@@ -2153,7 +2614,7 @@ catListEl.addEventListener('click', async e => {
   if (n) {
     const r = await ask({
       title: `「${name}」を削除しますか？`,
-      message: `このカテゴリの動画${n}本は「未分類」に移ります。動画そのものは削除されません。`,
+      message: `このカテゴリのブックマーク${n}件は「未分類」に移ります。ブックマークそのものは削除されません。`,
       buttons: [{ label: 'キャンセル', value: null }, { label: '削除', value: 'ok', kind: 'danger' }],
     });
     if (r !== 'ok') return;
@@ -2177,10 +2638,59 @@ $('#catAddForm').addEventListener('submit', e => {
 });
 
 /* ============================================================
+   ブックマークレット（他サイトから追加）
+   ============================================================ */
+function appUrl() { return location.origin + location.pathname; }
+function bookmarkletCode() {
+  const app = appUrl().replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  return "javascript:(function(){var d=document,m=function(s){var e=d.querySelector(s);return e?(e.getAttribute('content')||e.getAttribute('href')||''):''};" +
+    "var i=m('meta[property=\"og:image\"]')||m('meta[name=\"twitter:image\"]'),t=m('meta[property=\"og:title\"]')||d.title||'';" +
+    "try{if(i)i=new URL(i,location.href).href}catch(x){}" +
+    "var s=String(window.getSelection?getSelection():'').slice(0,800);" +
+    `var a='${app}?add=1&url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(t.slice(0,300))+'&image='+encodeURIComponent(i)+'&note='+encodeURIComponent(s);` +
+    "var w=window.open(a,'_blank');if(!w)location.href=a})();";
+}
+function openBookmarklet() {
+  const code = bookmarkletCode();
+  $('#bmCode').value = code;
+  $('#bmDrag').setAttribute('href', code);
+  $('#bmCopied').textContent = '';
+  const warn = $('#bmWarn');
+  const local = !/^https?:$/.test(location.protocol);
+  warn.hidden = !local;
+  warn.className = 'hint warn';
+  warn.innerHTML = local ? icon('alert') + '<span>このページはファイルとして直接開かれています。GitHub Pages など、公開したURLで開いてから設定してください。</span>' : '';
+  showModal(bmDlg);
+}
+$('#bmCopy').addEventListener('click', async () => {
+  const ta = $('#bmCode');
+  let ok = false;
+  try { await navigator.clipboard.writeText(ta.value); ok = true; } catch {
+    try { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); ok = document.execCommand('copy'); } catch { ok = false; }
+  }
+  $('#bmCopied').textContent = ok ? 'コピーしました' : 'コピーできませんでした。上の欄を長押しして全選択→コピーしてください。';
+});
+$('#bmDrag').addEventListener('click', e => { e.preventDefault(); toast('このボタンはブックマークバーへドラッグして使います', 'info'); });
+
+// ブックマークレットや共有から渡されたURLを受け取る
+function handleIncoming() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('add') && !q.has('url') && !q.has('text')) return;
+  const url = (q.get('url') || '').trim() || ((q.get('text') || '').match(/https?:\/\/\S+/) || [])[0] || '';
+  const preset = {
+    title: (q.get('title') || '').trim().slice(0, 300),
+    image: safeUrl(q.get('image')),
+    note: (q.get('note') || '').trim(),
+  };
+  history.replaceState(null, '', location.pathname + location.hash);
+  if (url && parseUrl(url)) openEditor(null, url, preset);
+}
+
+/* ============================================================
    メニュー
    ============================================================ */
 const menuBtn = $('#menuBtn'), menuEl = $('#menu');
-function openMenu() { menuEl.hidden = false; menuBtn.setAttribute('aria-expanded', 'true'); menuEl.querySelector('button')?.focus(); }
+function openMenu() { syncMenuState(); menuEl.hidden = false; menuBtn.setAttribute('aria-expanded', 'true'); menuEl.querySelector('button')?.focus(); }
 function closeMenu(focusBtn = false) {
   if (menuEl.hidden) return;
   menuEl.hidden = true; menuBtn.setAttribute('aria-expanded', 'false');
@@ -2198,9 +2708,16 @@ menuEl.addEventListener('keydown', e => {
 menuEl.addEventListener('click', e => {
   const b = e.target.closest('[data-menu]');
   if (!b) return;
+  if (b.dataset.menu === 'openmode') {
+    state.settings.openMode = state.settings.openMode === 'site' ? 'player' : 'site';
+    save(); syncMenuState(); renderList();
+    toast(state.settings.openMode === 'site' ? 'クリックすると常にサイトを開きます' : '再生できる動画はこのページで再生します', 'success');
+    return;
+  }
   closeMenu();
   ({
     cats: openCats,
+    bookmarklet: openBookmarklet,
     export: exportJSON,
     import: () => $('#importFile').click(),
     samples: addSamples,
@@ -2218,16 +2735,23 @@ listEl.addEventListener('click', e => {
   if (!el || !listEl.contains(el)) return;
   const id = el.closest('[data-id]')?.dataset.id;
   switch (el.dataset.action) {
-    case 'play':
-      if (el.tagName === 'A' && (e.metaKey || e.ctrlKey || e.shiftKey)) return; // 新しいタブで開く
-      e.preventDefault(); openPlayer(id); break;
+    case 'open': {
+      const v = byId(id);
+      if (e.metaKey || e.ctrlKey || e.shiftKey || !v || !playsHere(v)) { markOpened(id); return; } // そのままサイトを新しいタブで開く
+      e.preventDefault();
+      openPlayer(id);
+      break;
+    }
+    case 'visit': markOpened(id); break;
     case 'edit': openEditor(id); break;
     case 'delete': removeVideo(id); break;
     case 'fav': toggleFav(id); break;
     case 'cat': setFilter(el.dataset.cat ? 'cat:' + el.dataset.cat : 'none'); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
+    case 'site': setSite(el.dataset.site); break;
     case 'tag': ui.tag = el.dataset.tag; renderAll(); break;
     case 'add': openEditor(); break;
     case 'samples': addSamples(); break;
+    case 'bookmarklet': openBookmarklet(); break;
     case 'clear-filters': clearFilters(); break;
     case 'sort': {
       const s = state.settings.sort;
@@ -2250,9 +2774,19 @@ listEl.addEventListener('change', e => {
 shelfEl.addEventListener('click', e => {
   const f = e.target.closest('[data-filter]');
   if (f) { setFilter(f.dataset.filter); return; }
+  const s = e.target.closest('[data-site]');
+  if (s) { setSite(s.dataset.site); return; }
+  const t = e.target.closest('[data-tagf]');
+  if (t) { setTag(t.dataset.tagf); return; }
   if (e.target.closest('[data-shelf="cats"]')) openCats();
 });
-$('#activeFilters').addEventListener('click', e => { if (e.target.closest('[data-clear="tag"]')) { ui.tag = null; renderAll(); } });
+$('#activeFilters').addEventListener('click', e => {
+  const b = e.target.closest('[data-clear]');
+  if (!b) return;
+  if (b.dataset.clear === 'tag') ui.tag = null;
+  if (b.dataset.clear === 'site') ui.site = null;
+  renderAll();
+});
 $('#brandLink').addEventListener('click', e => { e.preventDefault(); clearFilters(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
 let searchTimer;
@@ -2263,14 +2797,12 @@ searchEl.addEventListener('input', () => {
 });
 searchEl.addEventListener('keydown', e => { if (e.key === 'Escape') { searchEl.value = ''; ui.q = ''; searchBox.classList.remove('has-value'); renderList(); searchEl.blur(); } });
 $('#searchClear').addEventListener('click', () => { searchEl.value = ''; ui.q = ''; searchBox.classList.remove('has-value'); renderList(); searchEl.focus(); });
-serviceSel.addEventListener('change', () => { ui.service = serviceSel.value; renderList(); });
 sortSel.addEventListener('change', () => { state.settings.sort = sortSel.value; save(); renderList(); });
 document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
 $('#themeBtn').addEventListener('click', toggleTheme);
 $('#addBtn').addEventListener('click', () => openEditor());
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (!state.settings.theme) applyTheme(); });
 
-// キーボードショートカット
 document.addEventListener('keydown', e => {
   if (dlgStack.length || e.metaKey || e.ctrlKey || e.altKey) return;
   if (isTyping(e.target)) return;
@@ -2279,46 +2811,52 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Escape') closeMenu(true);
 });
 
-// ページ上での貼り付け → 追加ダイアログ
 document.addEventListener('paste', e => {
   if (dlgStack.length || isTyping(e.target)) return;
   const text = (e.clipboardData || window.clipboardData)?.getData('text')?.trim();
-  if (text && /^https?:\/\/\S+$/i.test(text) && parseVideoUrl(text)) { e.preventDefault(); openEditor(null, text); }
+  if (text && /^https?:\/\/\S+$/i.test(text) && parseUrl(text)) { e.preventDefault(); openEditor(null, text); }
 });
 
-// URL のドラッグ＆ドロップ
 let dragDepth = 0;
-const dragHasLink = e => [...(e.dataTransfer?.types || [])].some(t => t === 'text/uri-list' || t === 'text/plain');
+const dragHasLink = e => { const t = [...(e.dataTransfer?.types || [])]; return !t.includes('Files') && (t.includes('text/uri-list') || t.includes('text/plain')); };
 window.addEventListener('dragenter', e => { if (dlgStack.length || !dragHasLink(e)) return; dragDepth++; document.body.classList.add('is-dragging'); });
-window.addEventListener('dragover', e => { if (!dlgStack.length && dragHasLink(e)) e.preventDefault(); });
+window.addEventListener('dragover', e => { if (dlgStack.length || dragHasLink(e)) e.preventDefault(); });
 window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove('is-dragging'); });
 window.addEventListener('drop', e => {
   dragDepth = 0;
   document.body.classList.remove('is-dragging');
-  if (dlgStack.length) return;
+  if (dlgStack.length) { e.preventDefault(); return; }
+  if (!dragHasLink(e)) return;
   const uri = (e.dataTransfer.getData('text/uri-list') || '').split(/\r?\n/).find(l => l && !l.startsWith('#')) || e.dataTransfer.getData('text/plain');
   if (!uri) return;
   e.preventDefault();
   const url = uri.trim();
-  if (parseVideoUrl(url)) openEditor(null, url);
+  if (parseUrl(url)) openEditor(null, url);
   else toast('ドロップされた内容をURLとして読み取れませんでした', 'error');
 });
 
-// 別タブでの変更を反映
 window.addEventListener('storage', e => {
   if (e.key !== STORE_KEY) return;
   load(); applyTheme(); renderAll();
+  loadImages().then(renderList);
 });
 window.addEventListener('pagehide', () => { if (saveTimer) saveNow(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) saveNow(); });
 
 /* ============================================================
    起動
    ============================================================ */
 load();
 applyTheme();
+syncMenuState();
 document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === state.settings.view)));
 renderAll();
 if (!storage.ok) toast('この環境ではブラウザに保存できないため、ページを閉じると登録内容は消えます。', 'error', { duration: 8000 });
+loadImages().then(() => {
+  if (imgUrls.size) renderList();
+  gcImages();
+  handleIncoming();
+});
 setInterval(() => { if (state.settings.view === 'grid' && !dlgStack.length) listEl.querySelectorAll('.item time[datetime]').forEach(t => { t.textContent = relTime(Date.parse(t.getAttribute('datetime'))); }); }, 60000);
 })();
 </script>
