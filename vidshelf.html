@@ -1,0 +1,2326 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Vidshelf — 動画ブックマーク</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<script>
+  /* 画面のちらつきを防ぐため、描画前にテーマを決める */
+  (function () {
+    var d = document.documentElement, t;
+    try { t = (JSON.parse(localStorage.getItem('vidshelf:v1') || '{}').settings || {}).theme; } catch (e) {}
+    if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    d.dataset.theme = t;
+  })();
+</script>
+<style>
+/* ============================================================
+   Tokens
+   ============================================================ */
+:root {
+  --font: "Zen Kaku Gothic New", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --topbar-h: 64px;
+  --shelf-w: 220px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #EDEFF2;
+  --surface: #FFFFFF;
+  --surface-2: #E2E5EA;
+  --line: #D3D7DE;
+  --line-soft: #E7E9ED;
+  --ink: #191C22;
+  --muted: #5C6371;
+  --faint: #8A909C;
+  --hover: rgba(25, 28, 34, .06);
+  --accent: #FFC21A;
+  --accent-hover: #F2B300;
+  --on-accent: #191C22;
+  --star-stroke: #A87A00;
+  --focus: #191C22;
+  --danger: #C8321F;
+  --success: #16824A;
+  --warn: #9A5B00;
+  --shadow-lg: 0 24px 60px -12px rgba(20, 24, 32, .28), 0 2px 6px rgba(20, 24, 32, .08);
+  --chip-l: 34%;
+  --chip-a: .15;
+  --dot-l: 50%;
+}
+:root[data-theme="dark"],
+.theater {
+  color-scheme: dark;
+  --bg: #17181B;
+  --surface: #202226;
+  --surface-2: #2A2D32;
+  --line: #34373D;
+  --line-soft: #2A2C31;
+  --ink: #ECEDEF;
+  --muted: #A1A5AE;
+  --faint: #767B85;
+  --hover: rgba(255, 255, 255, .07);
+  --accent: #FFC93A;
+  --accent-hover: #FFD566;
+  --on-accent: #17181B;
+  --star-stroke: #FFC93A;
+  --focus: #FFC93A;
+  --danger: #FF7A6B;
+  --success: #4ED08A;
+  --warn: #FFB454;
+  --shadow-lg: 0 24px 60px -12px rgba(0, 0, 0, .6), 0 2px 6px rgba(0, 0, 0, .3);
+  --chip-l: 74%;
+  --chip-a: .2;
+  --dot-l: 60%;
+}
+
+/* ============================================================
+   Base
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+body {
+  margin: 0; min-height: 100vh;
+  font-family: var(--font); font-size: 15px; line-height: 1.6;
+  color: var(--ink); background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+body:has(dialog[open]) { overflow: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+a { color: inherit; }
+img { display: block; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+kbd {
+  font-family: inherit; font-size: 12px; line-height: 20px; padding: 0 6px; min-width: 22px;
+  display: inline-block; text-align: center; color: var(--muted);
+  border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--surface);
+}
+.spin { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+
+/* ============================================================
+   Buttons & inputs
+   ============================================================ */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 38px; padding: 0 14px; border-radius: 9px;
+  font-size: 14px; font-weight: 700; white-space: nowrap; text-decoration: none;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+.btn.primary:hover { background: var(--accent-hover); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn.ghost:hover { background: var(--hover); color: var(--ink); }
+.btn.danger { color: var(--danger); }
+.btn.danger-fill { background: var(--danger); border-color: transparent; color: #fff; }
+.btn.danger-fill:hover { filter: brightness(1.08); background: var(--danger); }
+.btn.sm { height: 32px; padding: 0 11px; font-size: 13px; gap: 6px; }
+.btn.sm .i { width: 16px; height: 16px; }
+.btn:disabled { opacity: .55; cursor: default; }
+
+.icon-btn {
+  display: inline-grid; place-items: center; flex: none;
+  width: 38px; height: 38px; border-radius: 9px; color: var(--muted);
+  transition: background-color .15s, color .15s;
+}
+.icon-btn:hover { background: var(--hover); color: var(--ink); }
+.icon-btn.sm { width: 30px; height: 30px; border-radius: 7px; }
+.icon-btn.sm .i { width: 16px; height: 16px; }
+.icon-btn.danger:hover { color: var(--danger); }
+.icon-btn:disabled { opacity: .35; pointer-events: none; }
+
+.input {
+  width: 100%; height: 40px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--surface);
+  outline: none; transition: border-color .15s, box-shadow .15s;
+}
+.input::placeholder, textarea::placeholder { color: var(--faint); }
+.input:focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent); }
+.input.invalid { border-color: var(--danger); }
+.input.sm { height: 34px; font-size: 14px; }
+textarea.input { height: auto; min-height: 104px; padding: 10px 12px; line-height: 1.75; resize: vertical; }
+
+.select { position: relative; display: inline-flex; }
+.select select {
+  appearance: none; -webkit-appearance: none;
+  height: 36px; padding: 0 34px 0 12px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--surface);
+  font-size: 13.5px; font-weight: 500;
+}
+.select .i { position: absolute; right: 10px; top: 50%; translate: 0 -50%; width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
+
+/* ============================================================
+   Top bar
+   ============================================================ */
+.topbar {
+  position: sticky; top: 0; z-index: 30;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  max-width: 1480px; margin: 0 auto; min-height: var(--topbar-h);
+  padding: 0 28px; display: flex; align-items: center; gap: 18px 32px;
+}
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; flex: none; width: var(--shelf-w); }
+.brand .logo { width: 30px; height: 30px; flex: none; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-name { font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
+.brand-sub { font-size: 11.5px; color: var(--muted); }
+
+.search { position: relative; flex: 1; max-width: 560px; }
+.search > .i { position: absolute; left: 12px; top: 50%; translate: 0 -50%; color: var(--faint); pointer-events: none; }
+.search input {
+  width: 100%; height: 40px; padding: 0 44px 0 40px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+  outline: none; transition: border-color .15s, box-shadow .15s;
+}
+.search input::placeholder { color: var(--faint); }
+.search input:focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent); }
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.search kbd { position: absolute; right: 10px; top: 50%; translate: 0 -50%; pointer-events: none; }
+.search .clear { position: absolute; right: 5px; top: 50%; translate: 0 -50%; }
+.search.has-value kbd, .search:focus-within kbd { display: none; }
+.search:not(.has-value) .clear { display: none; }
+
+.top-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--surface-2); margin-right: 4px; }
+.seg button {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px;
+  border-radius: 7px; font-size: 13px; font-weight: 700; color: var(--muted);
+  transition: background-color .15s, color .15s;
+}
+.seg button .i { width: 16px; height: 16px; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
+
+.menu-wrap { position: relative; }
+.menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 230px;
+  display: flex; flex-direction: column; padding: 6px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg);
+  animation: pop-in .14s var(--ease);
+}
+.menu button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px;
+  border-radius: 7px; text-align: left; font-size: 14px;
+}
+.menu button .i { color: var(--muted); }
+.menu button:hover, .menu button:focus-visible { background: var(--hover); outline: none; }
+.menu button.danger, .menu button.danger .i { color: var(--danger); }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+
+/* ============================================================
+   Layout & shelf
+   ============================================================ */
+.layout {
+  max-width: 1480px; margin: 0 auto; padding: 28px 28px 40px;
+  display: grid; grid-template-columns: var(--shelf-w) minmax(0, 1fr); gap: 32px;
+}
+.shelf { position: sticky; top: calc(var(--topbar-h) + 28px); align-self: start; }
+.shelf-scroll { display: flex; flex-direction: column; gap: 2px; }
+.shelf-item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 8px 10px 8px 12px; border-radius: 8px;
+  color: var(--muted); font-weight: 500; text-align: left;
+  transition: background-color .15s, color .15s;
+}
+.shelf-item .i { width: 17px; height: 17px; }
+.shelf-item:hover { background: var(--hover); color: var(--ink); }
+.shelf-item[aria-current="true"] {
+  background: var(--surface); color: var(--ink); font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--accent), 0 1px 2px rgba(0, 0, 0, .05);
+}
+.shelf-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shelf-count { font-size: 12.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.dot { width: 9px; height: 9px; border-radius: 3px; flex: none; margin: 0 4px; background: hsl(var(--h) 65% var(--dot-l)); }
+.dot.none { background: var(--faint); }
+.shelf-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 18px 0 4px; padding: 0 4px 0 12px;
+  font-size: 12.5px; font-weight: 700; color: var(--faint);
+}
+.shelf-edit { display: none; }
+
+/* ============================================================
+   Toolbar
+   ============================================================ */
+.toolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px 20px; flex-wrap: wrap; margin-bottom: 24px; }
+.heading-row { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; min-width: 0; }
+.list-heading { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.count { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.toolbar-right { display: flex; gap: 8px; flex-wrap: wrap; }
+.filter-pill {
+  display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 5px 0 10px; align-self: center;
+  border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 12.5px; font-weight: 700;
+}
+.filter-pill .i { width: 14px; height: 14px; }
+
+/* ============================================================
+   Card (grid) view
+   ============================================================ */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 30px 22px; }
+.item { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.item-media { position: relative; }
+.thumb-btn { position: relative; display: block; width: 100%; border-radius: 10px; }
+.thumb-btn:focus-visible { outline: none; }
+.thumb-btn:focus-visible .thumb { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus); }
+
+.thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; background: var(--surface-2); }
+.thumb img, .thumb video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: filter .2s; }
+.thumb.is-vertical img:not(.bg) { object-fit: contain; }
+.thumb img.bg { filter: blur(16px) saturate(1.3); transform: scale(1.25); opacity: .75; }
+.thumb img.is-broken { display: none; }
+.thumb .ph {
+  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--svc) 28%, transparent), transparent 60%),
+    var(--surface-2);
+  color: color-mix(in srgb, var(--svc) 55%, var(--ink));
+  font-size: 12px; font-weight: 700;
+}
+.thumb .ph .i { width: 26px; height: 26px; fill: currentColor; stroke: none; opacity: .8; }
+.thumb-btn:hover .thumb img:not(.bg), .mini-thumb:hover .thumb img:not(.bg) { filter: brightness(.8); }
+
+.svc-badge {
+  display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 5px;
+  background: rgba(12, 13, 16, .74); color: #fff; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+}
+.thumb-btn .svc-badge, .preview .svc-badge { position: absolute; left: 8px; bottom: 8px; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.svc-badge i, .svc i { width: 7px; height: 7px; border-radius: 50%; background: var(--svc); flex: none; }
+.svc-badge .vid { opacity: .7; font-weight: 500; }
+.svc { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; white-space: nowrap; }
+
+.play-glyph {
+  position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent); box-shadow: 0 6px 20px rgba(0, 0, 0, .3);
+  opacity: 0; transform: scale(.85); transition: opacity .15s, transform .2s var(--ease); pointer-events: none;
+}
+.play-glyph .i { width: 20px; height: 20px; margin-left: 3px; }
+.play-glyph.sm { width: 34px; height: 34px; margin: -17px 0 0 -17px; }
+.play-glyph.sm .i { width: 14px; height: 14px; margin-left: 2px; }
+.thumb-btn:hover .play-glyph, .thumb-btn:focus-visible .play-glyph,
+.mini-thumb:hover .play-glyph, .mini-thumb:focus-visible .play-glyph { opacity: 1; transform: none; }
+
+.fav-btn {
+  position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(12, 13, 16, .55); color: #fff;
+  opacity: 0; transition: opacity .15s, background-color .15s;
+}
+.fav-btn .i { width: 17px; height: 17px; }
+.fav-btn:hover { background: rgba(12, 13, 16, .78); }
+.item:hover .fav-btn, .fav-btn:focus-visible, .fav-btn.on { opacity: 1; }
+.fav-btn.on .i, .fav.on .i, #pFav.on .i { fill: var(--accent); stroke: var(--star-stroke); }
+.fav-btn.on .i { stroke: var(--accent); }
+
+.item-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.item-title { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 700; }
+.item-title a {
+  text-decoration: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.item-title a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.item-meta { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); min-height: 30px; }
+.item-meta .author { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-actions { margin-left: auto; display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
+.item:hover .item-actions, .item:focus-within .item-actions { opacity: 1; }
+.item-memo {
+  margin: 0; font-size: 13px; line-height: 1.65; color: var(--muted);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+  padding-left: 10px; border-left: 2px solid var(--line);
+}
+.tags { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.tag { font-size: 12.5px; color: var(--muted); }
+.tag:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+mark { background: color-mix(in srgb, var(--accent) 55%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
+
+.cat-chip {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 5px; white-space: nowrap;
+  font-size: 12px; font-weight: 700;
+  background: hsl(var(--h) 70% 50% / var(--chip-a)); color: hsl(var(--h) 60% var(--chip-l));
+}
+.cat-chip.none { background: var(--surface-2); color: var(--muted); }
+button.cat-chip:hover { filter: brightness(.96); text-decoration: underline; text-underline-offset: 2px; }
+
+@media (hover: none) {
+  .item-actions, .fav-btn { opacity: 1; }
+}
+
+.is-new .thumb { animation: newring 1.8s var(--ease); }
+tr.is-new td { animation: rowflash 1.8s ease; }
+
+/* ============================================================
+   Sheet (table) view
+   ============================================================ */
+.sheet-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+.sheet { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.sheet th {
+  text-align: left; white-space: nowrap; padding: 10px 12px;
+  font-size: 12.5px; font-weight: 700; color: var(--muted);
+  background: color-mix(in srgb, var(--surface-2) 45%, var(--surface));
+  border-bottom: 1px solid var(--line);
+}
+.sheet td { padding: 10px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+.sheet td + td, .sheet th + th { border-left: 1px solid var(--line-soft); }
+.sheet tbody tr:last-child td { border-bottom: 0; }
+.sheet tbody tr { transition: background-color .12s; }
+.sheet tbody tr:hover { background: var(--hover); }
+.th-sort { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: inherit; border-radius: 4px; }
+.th-sort:hover { color: var(--ink); }
+.th-sort .i { width: 14px; height: 14px; }
+.th-sort .i.idle { opacity: .4; }
+.c-num { width: 44px; text-align: right; color: var(--faint); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.sheet th.c-num { text-align: right; }
+.c-thumb { width: 124px; }
+.mini-thumb { position: relative; display: block; width: 112px; border-radius: 6px; }
+.mini-thumb .thumb { border-radius: 6px; }
+.mini-thumb .ph span { display: none; }
+.mini-thumb .ph .i { width: 18px; height: 18px; }
+.c-title { min-width: 240px; }
+.row-title {
+  font-weight: 700; text-decoration: none; line-height: 1.5;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+}
+.row-title:hover { text-decoration: underline; text-underline-offset: 3px; }
+.row-sub { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 3px; font-size: 12.5px; color: var(--muted); }
+.row-memo { flex-basis: 100%; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.c-date { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+.c-actions { width: 1%; white-space: nowrap; }
+.row-actions { display: flex; gap: 2px; justify-content: flex-end; }
+.cell-select {
+  appearance: none; -webkit-appearance: none; cursor: pointer;
+  height: 26px; padding: 0 22px 0 8px; border: 0; border-radius: 5px; max-width: 150px;
+  font-size: 12.5px; font-weight: 700;
+  background: hsl(var(--h) 70% 50% / var(--chip-a)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 7px center;
+  color: hsl(var(--h) 60% var(--chip-l));
+}
+.cell-select.none { background-color: var(--surface-2); color: var(--muted); }
+.cell-select option { color: var(--ink); background: var(--surface); }
+
+/* ============================================================
+   Empty states
+   ============================================================ */
+.empty { max-width: 560px; margin: 40px auto 24px; text-align: center; }
+.empty h2 { margin: 26px 0 8px; font-size: 22px; }
+.empty p { margin: 0 auto; color: var(--muted); max-width: 30em; }
+.empty-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
+.empty .svc-list { list-style: none; padding: 0; margin: 28px 0 0; display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; color: var(--muted); }
+.empty-tip { margin-top: 14px !important; font-size: 13px; }
+.empty.compact { margin-top: 56px; }
+.empty.compact h2 { margin-top: 0; }
+.empty.compact .btn { margin-top: 18px; }
+.empty-art { position: relative; width: 240px; height: 132px; margin: 0 auto; }
+.empty-art span {
+  position: absolute; width: 150px; aspect-ratio: 16 / 9; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: 0 8px 24px -10px rgba(0, 0, 0, .25);
+}
+.empty-art span:nth-child(1) { left: 0; top: 26px; rotate: -7deg; background: var(--surface-2); }
+.empty-art span:nth-child(2) { right: 0; top: 22px; rotate: 6deg; background: var(--surface-2); }
+.empty-art span:nth-child(3) { left: 45px; top: 8px; display: grid; place-items: center; }
+.empty-art span:nth-child(3)::after {
+  content: ""; width: 42px; height: 42px; border-radius: 50%;
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8.5 6.5v11l9-5.5z' fill='%23191C22'/%3E%3C/svg%3E") no-repeat center / 20px;
+}
+
+.foot {
+  margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: space-between;
+  font-size: 12.5px; color: var(--faint);
+}
+.foot p { margin: 0; }
+.foot kbd { margin-right: 4px; }
+.foot .keys span { margin-right: 14px; white-space: nowrap; }
+
+/* ============================================================
+   Dialogs
+   ============================================================ */
+dialog.modal {
+  padding: 0; border: 0; background: transparent; color: var(--ink);
+  max-width: none; max-height: none; overflow: visible;
+}
+dialog.modal::backdrop { background: rgba(10, 12, 16, .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+dialog.modal[open] { animation: dlg-in .2s var(--ease); }
+dialog.modal[open]::backdrop { animation: fade-in .2s ease; }
+dialog.modal.closing { animation: dlg-out .15s ease forwards; }
+dialog.modal.closing::backdrop { animation: fade-out .15s ease forwards; }
+
+.modal-card {
+  width: min(700px, calc(100vw - 24px)); max-height: calc(100dvh - 32px);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-lg);
+}
+.modal-card.narrow { width: min(460px, calc(100vw - 24px)); }
+.modal-head { display: flex; align-items: center; gap: 12px; padding: 16px 14px 6px 22px; }
+.modal-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.modal-head .icon-btn { margin-left: auto; }
+.modal-body { padding: 4px 22px 22px; overflow: auto; }
+.modal-foot { display: flex; align-items: center; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.modal-foot .spacer { flex: 1; }
+
+.field { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; min-width: 0; }
+.field > label, .field > .label { font-size: 13px; font-weight: 700; }
+.field .opt { font-weight: 400; color: var(--faint); margin-left: 6px; }
+.hint { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); display: flex; align-items: flex-start; gap: 6px; }
+.hint .i { width: 15px; height: 15px; margin-top: 2px; }
+.hint.ok { color: var(--success); }
+.hint.warn { color: var(--warn); }
+.url-row { display: flex; gap: 8px; }
+.url-row .btn { min-width: 112px; }
+.edit-grid { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 18px; margin-top: 18px; align-items: start; }
+.edit-grid .field:first-child { margin-top: 0; }
+.preview { position: relative; }
+.preview .thumb { border: 1px solid var(--line); }
+.field.needs .input { border-color: var(--warn); }
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; user-select: none; }
+.check input { width: 17px; height: 17px; accent-color: var(--accent); margin: 0; }
+
+.cat-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick {
+  display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px 0 8px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--surface);
+  font-size: 13px; font-weight: 500; color: var(--muted);
+  transition: border-color .15s, color .15s, background-color .15s;
+}
+.pick:hover { color: var(--ink); border-color: var(--faint); }
+.pick[aria-checked="true"] { color: var(--ink); font-weight: 700; border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.pick.new { border-style: dashed; padding-left: 10px; }
+.pick.new .i { width: 14px; height: 14px; }
+.pick-input { height: 32px; width: 150px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--focus); background: var(--surface); outline: none; font-size: 13px; }
+
+.tag-input {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 40px; padding: 5px 8px;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--surface); cursor: text;
+  transition: border-color .15s, box-shadow .15s;
+}
+.tag-input:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent); }
+.tag-input input { flex: 1; min-width: 140px; height: 28px; border: 0; outline: none; background: transparent; }
+.tag-chip { display: inline-flex; align-items: center; gap: 2px; height: 26px; padding: 0 3px 0 9px; border-radius: 6px; background: var(--surface-2); font-size: 13px; }
+.tag-chip button { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 4px; color: var(--muted); }
+.tag-chip button:hover { background: var(--hover); color: var(--ink); }
+.tag-chip .i { width: 13px; height: 13px; }
+
+details.advanced { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 12px; }
+details.advanced summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--muted); list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+details.advanced summary::-webkit-details-marker { display: none; }
+details.advanced summary .i { width: 15px; height: 15px; transition: transform .15s; }
+details.advanced[open] summary .i { transform: rotate(90deg); }
+.adv-grid { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 0 14px; }
+
+/* Ask dialog */
+.ask-card .modal-body { padding-top: 22px; }
+.ask-card h2 { margin: 0 0 8px; font-size: 18px; }
+.ask-card p { margin: 0; color: var(--muted); white-space: pre-line; }
+.ask-card .modal-foot { justify-content: flex-end; border-top: 0; padding-top: 0; }
+
+/* Category manager */
+.cat-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.cat-row { display: flex; align-items: center; gap: 6px; }
+.cat-row .dot { margin: 0 6px 0 2px; }
+.cat-row .input { flex: 1; }
+.cat-count { width: 44px; text-align: right; font-size: 12.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.cat-empty { color: var(--muted); font-size: 14px; padding: 8px 2px; }
+.cat-add { display: flex; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+
+/* ============================================================
+   Theater (player) — 常にダーク
+   ============================================================ */
+.theater-card {
+  width: min(1360px, calc(100vw - 32px)); height: min(860px, calc(100dvh - 32px));
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+}
+dialog.theater::backdrop { background: rgba(4, 5, 7, .82); }
+.theater-head { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.theater-head .pos { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 0 8px; }
+.theater-head .spacer { flex: 1; }
+.theater-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 360px; }
+.stage { position: relative; min-height: 0; overflow: hidden; background: #000; container-type: size; display: grid; place-items: center; }
+.player { position: relative; width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; }
+.stage.is-vertical .player { width: min(100cqw, 100cqh * 9 / 16); aspect-ratio: 9 / 16; }
+.player iframe, .player video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #000; }
+.no-embed { position: absolute; inset: 0; }
+.no-embed .thumb { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
+.no-embed .thumb img:not(.bg) { filter: brightness(.35) blur(2px); }
+.no-embed .ph > * { display: none; }
+.no-embed-msg {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 24px; text-align: center; color: #fff;
+}
+.no-embed-msg p { margin: 0; max-width: 30em; }
+.no-embed-msg .sub { font-size: 13px; color: rgba(255, 255, 255, .72); }
+.no-embed-msg .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+
+.notes { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 20px; border-left: 1px solid var(--line); }
+.notes h2 { margin: 8px 0 0; font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
+.notes-meta { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12.5px; color: var(--muted); }
+.notes-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.notes-tags:empty { display: none; }
+.notes-label { display: flex; align-items: baseline; justify-content: space-between; font-size: 13px; font-weight: 700; }
+.saved { font-size: 12px; font-weight: 500; color: var(--faint); }
+.saved.ok { color: var(--success); }
+.notes textarea { flex: 1; min-height: 160px; resize: none; }
+.notes-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ============================================================
+   Toasts & drop zone
+   ============================================================ */
+.toasts {
+  position: fixed; right: 20px; bottom: 20px; z-index: 1000;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none;
+}
+.toast {
+  pointer-events: auto; display: flex; align-items: center; gap: 10px;
+  max-width: min(440px, calc(100vw - 32px)); padding: 10px 10px 10px 14px; border-radius: 10px;
+  background: #23252A; color: #F1F2F4; font-size: 14px; box-shadow: 0 14px 40px -8px rgba(0, 0, 0, .45);
+  animation: toast-in .22s var(--ease);
+}
+.toast > span { flex: 1; padding-right: 4px; }
+.toast .i { color: #FFC93A; }
+.toast.success .i { color: #4ED08A; }
+.toast.error .i { color: #FF7A6B; }
+.toast-act { font-weight: 700; color: #FFC93A; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+.toast-act:hover { background: rgba(255, 255, 255, .08); }
+.toast.leaving { animation: toast-out .18s ease forwards; }
+
+.drop-zone {
+  position: fixed; inset: 12px; z-index: 60; display: none; place-items: center; pointer-events: none;
+  border: 2px dashed var(--ink); border-radius: 18px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  font-size: 20px; font-weight: 700;
+}
+.drop-zone div { display: flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 12px; background: var(--accent); color: var(--on-accent); }
+body.is-dragging .drop-zone { display: grid; }
+
+/* ============================================================
+   Animations
+   ============================================================ */
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes dlg-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+@keyframes dlg-out { to { opacity: 0; transform: translateY(6px) scale(.98); } }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(6px); } }
+@keyframes newring { 0% { box-shadow: 0 0 0 0 var(--accent); } 25% { box-shadow: 0 0 0 4px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@keyframes rowflash { 0%, 30% { background: color-mix(in srgb, var(--accent) 28%, transparent); } }
+.list.swap { animation: fade-in .25s ease; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .spin { animation: spin 1.2s linear infinite !important; }
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 1100px) {
+  :root { --shelf-w: 196px; }
+  .brand-sub { display: none; }
+}
+@media (max-width: 900px) {
+  .brand { width: auto; }
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 16px 16px 32px; }
+  .shelf, .main { min-width: 0; }
+  .shelf { position: static; margin: 0 -16px; }
+  .shelf-scroll { flex-direction: row; gap: 6px; overflow-x: auto; padding: 0 16px 4px; scrollbar-width: none; }
+  .shelf-scroll::-webkit-scrollbar { display: none; }
+  .shelf-head { display: none; }
+  .shelf-item, .shelf-edit {
+    width: auto; flex: none; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); font-size: 14px;
+  }
+  .shelf-edit { display: flex; border-style: dashed; }
+  .shelf-item[aria-current="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); box-shadow: none; }
+  .shelf-item[aria-current="true"] .shelf-count { color: inherit; opacity: .7; }
+  .shelf-label { overflow: visible; }
+  .list-heading { font-size: 24px; }
+  .theater-body { display: flex; flex-direction: column; overflow: auto; }
+  .stage { container-type: normal; flex: none; }
+  .player { width: 100%; }
+  .stage.is-vertical .player { width: min(100%, 64dvh * 9 / 16); }
+  .notes { border-left: 0; border-top: 1px solid var(--line); flex: none; overflow: visible; }
+  .notes textarea { min-height: 180px; flex: none; }
+  .theater-card { width: 100vw; height: 100dvh; border-radius: 0; border: 0; }
+}
+@media (max-width: 640px) {
+  .topbar-inner { flex-wrap: wrap; padding: 10px 16px; min-height: 0; gap: 10px; }
+  .search { order: 3; flex-basis: 100%; max-width: none; }
+  .search kbd { display: none; }
+  .seg-label, .add-label { display: none; }
+  .top-actions { gap: 2px; }
+  .seg { margin-right: 2px; }
+  .seg button { padding: 0 8px; }
+  #addBtn { width: 38px; padding: 0; }
+  .toolbar { align-items: stretch; }
+  .toolbar-right { width: 100%; }
+  .toolbar-right .select { flex: 1; }
+  .toolbar-right select { width: 100%; }
+  .grid { gap: 26px 14px; }
+  .edit-grid { grid-template-columns: 1fr; }
+  .preview.is-empty { display: none; }
+  .adv-grid { grid-template-columns: 1fr; }
+  .url-row .btn { min-width: 0; }
+  dialog.sheet-dlg { margin: auto 0 0; width: 100%; }
+  dialog.sheet-dlg .modal-card { width: 100%; max-height: 92dvh; border-radius: 16px 16px 0 0; border-bottom: 0; }
+  dialog.sheet-dlg[open] { animation: sheet-in .26s var(--ease); }
+  dialog.sheet-dlg.closing { animation: sheet-out .18s ease forwards; }
+  .toasts { left: 16px; right: 16px; bottom: 16px; align-items: stretch; }
+  .toast { max-width: none; }
+  .foot { flex-direction: column; }
+  .foot .keys { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ========== Icon sprite ========== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="4" width="7.5" height="6.5" rx="1.5"/><rect x="13" y="4" width="7.5" height="6.5" rx="1.5"/><path d="M3.5 14.5h7.5M3.5 18h5M13 14.5h7.5M13 18h5"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 14.75h18M8.5 4v16"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.8v14.4a.8.8 0 0 0 1.2.7l11.6-7.2a.8.8 0 0 0 0-1.4L8.2 4.1A.8.8 0 0 0 7 4.8z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-play-o" viewBox="0 0 24 24"><path d="M7.5 5.2v13.6L19 12z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.2a1 1 0 0 0 1 .8h8a1 1 0 0 0 1-.8L18 7M9 7V4.5h6V7"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.2 2.7 5.5 6 .9-4.35 4.25 1.03 6L12 17l-5.38 2.85 1.03-6L3.3 9.6l6-.9z"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 6.5a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 4.2 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 10v4M12 17.5h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8h.01"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M10.5 9v4l3.5-2z"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-dn" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-updown" viewBox="0 0 24 24"><path d="M8 19V5M4.5 8.5 8 5l3.5 3.5M16 5v14M12.5 15.5 16 19l3.5-3.5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
+</svg>
+
+<!-- ========== Top bar ========== -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#" id="brandLink" aria-label="Vidshelf すべての動画を表示">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="1.5" y="4" width="29" height="24" rx="6.5" fill="var(--accent)"/>
+        <path d="M12.5 11.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1l-7.6-4.8a.6.6 0 0 0-.9.5z" fill="var(--on-accent)"/>
+        <path d="M21 4h4.6v8.6l-2.3-1.7-2.3 1.7z" fill="var(--on-accent)"/>
+      </svg>
+      <span class="brand-text"><span class="brand-name">Vidshelf</span><span class="brand-sub">動画ブックマーク</span></span>
+    </a>
+
+    <div class="search" id="searchBox">
+      <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="search" type="search" placeholder="タイトル・メモ・タグを検索" aria-label="動画を検索" autocomplete="off" enterkeyhint="search">
+      <kbd>/</kbd>
+      <button type="button" class="icon-btn sm clear" id="searchClear" aria-label="検索語を消す"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+
+    <div class="top-actions">
+      <div class="seg" role="group" aria-label="表示モード">
+        <button type="button" data-view="grid" aria-pressed="true" title="カード表示"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg><span class="seg-label">カード</span></button>
+        <button type="button" data-view="table" aria-pressed="false" title="シート表示"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg><span class="seg-label">シート</span></button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn"></button>
+      <div class="menu-wrap">
+        <button type="button" class="icon-btn" id="menuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" aria-label="その他のメニュー" title="その他のメニュー"><svg class="i"><use href="#i-more"/></svg></button>
+        <div class="menu" id="menu" role="menu" hidden>
+          <button type="button" role="menuitem" data-menu="cats"><svg class="i"><use href="#i-folder"/></svg>カテゴリを編集</button>
+          <button type="button" role="menuitem" data-menu="export"><svg class="i"><use href="#i-download"/></svg>JSONで書き出す</button>
+          <button type="button" role="menuitem" data-menu="import"><svg class="i"><use href="#i-upload"/></svg>JSONを読み込む</button>
+          <button type="button" role="menuitem" data-menu="samples"><svg class="i"><use href="#i-sparkle"/></svg>サンプルを追加</button>
+          <hr>
+          <button type="button" role="menuitem" data-menu="clear" class="danger"><svg class="i"><use href="#i-trash"/></svg>すべての動画を削除</button>
+        </div>
+      </div>
+      <button type="button" class="btn primary" id="addBtn" title="動画を追加（N）"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span class="add-label">動画を追加</span></button>
+    </div>
+  </div>
+</header>
+
+<!-- ========== Main layout ========== -->
+<div class="layout">
+  <aside class="shelf" aria-label="カテゴリで絞り込む">
+    <nav class="shelf-scroll" id="shelf"></nav>
+  </aside>
+
+  <main class="main">
+    <div class="toolbar">
+      <div class="heading-row">
+        <h1 class="list-heading" id="listHeading">すべての動画</h1>
+        <span class="count" id="resultCount"></span>
+        <span id="activeFilters"></span>
+      </div>
+      <div class="toolbar-right">
+        <label class="select">
+          <span class="sr-only">サービスで絞り込む</span>
+          <select id="serviceFilter"></select>
+          <svg class="i" aria-hidden="true"><use href="#i-down"/></svg>
+        </label>
+        <label class="select">
+          <span class="sr-only">並び順</span>
+          <select id="sortSelect">
+            <option value="added-desc">追加が新しい順</option>
+            <option value="added-asc">追加が古い順</option>
+            <option value="title-asc">タイトル順</option>
+            <option value="title-desc">タイトル逆順</option>
+          </select>
+          <svg class="i" aria-hidden="true"><use href="#i-down"/></svg>
+        </label>
+      </div>
+    </div>
+
+    <section id="list" class="list" aria-label="動画一覧"></section>
+
+    <footer class="foot">
+      <p class="keys"><span><kbd>/</kbd>検索</span><span><kbd>N</kbd>追加</span><span><kbd>Ctrl</kbd><kbd>V</kbd>URLを貼り付けて追加</span><span><kbd>←</kbd><kbd>→</kbd>再生中に前後の動画へ</span></p>
+      <p>登録内容はこのブラウザに自動保存されます。別のブラウザへ移すときは「JSONで書き出す」を使ってください。</p>
+    </footer>
+  </main>
+</div>
+
+<!-- ========== Add / Edit dialog ========== -->
+<dialog id="editDialog" class="modal sheet-dlg" aria-labelledby="editTitle">
+  <form id="editForm" class="modal-card" novalidate autocomplete="off">
+    <header class="modal-head">
+      <h2 id="editTitle">動画を追加</h2>
+      <button type="button" class="icon-btn" data-close aria-label="閉じる"><svg class="i"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="modal-body">
+      <div class="field" style="margin-top:10px">
+        <label for="fUrl">動画のURL</label>
+        <div class="url-row">
+          <input class="input" id="fUrl" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…　または sm9 などの動画ID" required>
+          <button type="button" class="btn" id="fFetch"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>情報を取得</span></button>
+        </div>
+        <p class="hint" id="fStatus" aria-live="polite"></p>
+      </div>
+
+      <div class="edit-grid">
+        <div class="preview" id="fPreview"></div>
+        <div>
+          <div class="field" id="fTitleField">
+            <label for="fTitle">タイトル</label>
+            <input class="input" id="fTitle" type="text" maxlength="300" placeholder="動画のタイトル">
+          </div>
+          <div class="field">
+            <label for="fThumb">サムネイル画像のURL<span class="opt">任意</span></label>
+            <input class="input" id="fThumb" type="url" inputmode="url" placeholder="https://…/image.jpg">
+            <p class="hint">空欄のときは、サービスの標準サムネイルを使います。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" id="fCatLabel">カテゴリ</span>
+        <div class="cat-picker" id="fCats" role="radiogroup" aria-labelledby="fCatLabel"></div>
+      </div>
+
+      <div class="field">
+        <label for="fTagInput">タグ<span class="opt">任意</span></label>
+        <div class="tag-input" id="fTags"><input id="fTagInput" type="text" placeholder="入力して Enter で追加" maxlength="30"></div>
+      </div>
+
+      <div class="field">
+        <label for="fMemo">メモ・要約<span class="opt">任意</span></label>
+        <textarea class="input" id="fMemo" rows="4" placeholder="要点、見どころ、あとで確認したいことなど"></textarea>
+      </div>
+
+      <details class="advanced" id="fAdvanced">
+        <summary><svg class="i" aria-hidden="true"><use href="#i-right"/></svg>詳細設定</summary>
+        <div class="adv-grid">
+          <div class="field">
+            <label for="fEmbed">埋め込みプレイヤーのURL</label>
+            <input class="input" id="fEmbed" type="text" placeholder="https://…（iframe の src、または埋め込みコード）">
+            <p class="hint">自動で再生できないサイトでも、埋め込みURLを指定すればここで再生できます。</p>
+          </div>
+          <div class="field">
+            <label for="fStart">再生開始位置（秒）</label>
+            <input class="input" id="fStart" type="number" min="0" step="1" placeholder="0">
+          </div>
+        </div>
+      </details>
+    </div>
+    <footer class="modal-foot">
+      <label class="check"><input type="checkbox" id="fFav">お気に入り</label>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" data-close>キャンセル</button>
+      <button type="submit" class="btn primary" id="fSubmit">追加する</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- ========== Player dialog ========== -->
+<dialog id="playerDialog" class="modal theater" aria-labelledby="pTitle">
+  <div class="theater-card">
+    <header class="theater-head">
+      <button type="button" class="icon-btn" id="pPrev" aria-label="前の動画" title="前の動画（←）"><svg class="i"><use href="#i-left"/></svg></button>
+      <button type="button" class="icon-btn" id="pNext" aria-label="次の動画" title="次の動画（→）"><svg class="i"><use href="#i-right"/></svg></button>
+      <span class="pos" id="pPos"></span>
+      <span class="spacer"></span>
+      <a class="btn ghost sm" id="pOpen" href="#" target="_blank" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>元のページで開く</a>
+      <button type="button" class="icon-btn" data-close aria-label="閉じる" title="閉じる（Esc）"><svg class="i"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="theater-body">
+      <div class="stage" id="pStageWrap"><div class="player" id="pStage"></div></div>
+      <aside class="notes">
+        <div>
+          <span class="svc-badge" id="pSvc"></span>
+          <h2 id="pTitle"></h2>
+          <p class="notes-meta" id="pMeta"></p>
+        </div>
+        <div class="notes-tags" id="pTags"></div>
+        <label class="notes-label" for="pMemo">メモ・要約<span class="saved" id="pSaved" aria-live="polite"></span></label>
+        <textarea class="input" id="pMemo" placeholder="見ながら気づいたこと、要点、タイムスタンプなど。入力すると自動で保存されます。"></textarea>
+        <div class="notes-actions">
+          <button type="button" class="btn sm" id="pFav" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg><span>お気に入り</span></button>
+          <button type="button" class="btn sm" id="pEdit"><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg>編集</button>
+          <button type="button" class="btn sm danger" id="pDelete"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>削除</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+</dialog>
+
+<!-- ========== Category manager ========== -->
+<dialog id="catDialog" class="modal sheet-dlg" aria-labelledby="catTitle">
+  <div class="modal-card narrow">
+    <header class="modal-head">
+      <h2 id="catTitle">カテゴリを編集</h2>
+      <button type="button" class="icon-btn" data-close aria-label="閉じる"><svg class="i"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="modal-body">
+      <p class="hint">名前を変えると、そのカテゴリの動画もまとめて変わります。並び順はサイドバーの表示順です。</p>
+      <ul class="cat-list" id="catList"></ul>
+      <form class="cat-add" id="catAddForm">
+        <input class="input sm" id="catNew" type="text" maxlength="24" placeholder="新しいカテゴリ名" aria-label="新しいカテゴリ名">
+        <button type="submit" class="btn sm"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>追加</button>
+      </form>
+    </div>
+    <footer class="modal-foot">
+      <span class="spacer"></span>
+      <button type="button" class="btn primary" data-close>完了</button>
+    </footer>
+  </div>
+</dialog>
+
+<!-- ========== Confirm dialog ========== -->
+<dialog id="askDialog" class="modal" aria-labelledby="askTitle" aria-describedby="askMsg">
+  <div class="modal-card narrow ask-card">
+    <div class="modal-body">
+      <h2 id="askTitle"></h2>
+      <p id="askMsg"></p>
+    </div>
+    <footer class="modal-foot" id="askBtns"></footer>
+  </div>
+</dialog>
+
+<div class="toasts" id="toasts"></div>
+<div class="drop-zone" aria-hidden="true"><div><svg class="i"><use href="#i-link"/></svg>URLをドロップして追加</div></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script>
+(() => {
+'use strict';
+
+/* ============================================================
+   定数
+   ============================================================ */
+const STORE_KEY = 'vidshelf:v1';
+const DEFAULT_CATEGORIES = ['勉強', '音楽', 'ゲーム', '資料', 'エンタメ'];
+const HUES = [214, 152, 26, 268, 336, 188, 46, 0, 96, 300];
+const SERVICES = {
+  youtube:     { name: 'YouTube',      color: '#FF0033' },
+  vimeo:       { name: 'Vimeo',        color: '#1AB7EA' },
+  tiktok:      { name: 'TikTok',       color: '#FE2C55' },
+  niconico:    { name: 'ニコニコ動画', color: '#9CA3AF' },
+  dailymotion: { name: 'Dailymotion',  color: '#3D7BFF' },
+  video:       { name: '動画ファイル', color: '#22B573' },
+  other:       { name: 'その他',       color: '#8B7CF6' },
+};
+const DEFAULT_HINT = 'YouTube・Vimeo・TikTok・ニコニコ動画・Dailymotion は、タイトルとサムネイルを自動で取得します。';
+const SAMPLES = [
+  { url: 'https://www.youtube.com/watch?v=jNQXAC9IVRw', title: 'Me at the zoo', category: '資料', tags: ['YouTube史'], memo: 'YouTube に最初に投稿された動画（2005年4月23日）。' },
+  { url: 'https://vimeo.com/76979871', title: 'Vimeo のサンプル動画', category: '資料', tags: ['サンプル'], memo: '' },
+  { url: 'https://www.nicovideo.jp/watch/sm9', title: '新・豪血寺一族 -煩悩解放 - レッツゴー！陰陽師', category: '音楽', tags: ['ニコニコ'], memo: 'ニコニコ動画を代表する初期の動画。' },
+];
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* ============================================================
+   ユーティリティ
+   ============================================================ */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uniq = a => [...new Set(a)];
+const uid = () => 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const trunc = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+const icon = (n, c = '') => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const svcOf = v => SERVICES[v && v.service] || SERVICES.other;
+const byId = id => state.videos.find(v => v.id === id);
+const isTyping = el => !!el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
+const pad = n => String(n).padStart(2, '0');
+
+function fmtDate(ts, withTime = true) {
+  const d = new Date(ts);
+  return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}` + (withTime ? ` ${pad(d.getHours())}:${pad(d.getMinutes())}` : '');
+}
+function relTime(ts) {
+  const s = (Date.now() - ts) / 1000;
+  if (s < 60) return 'たった今';
+  if (s < 3600) return `${Math.floor(s / 60)}分前`;
+  if (s < 86400) return `${Math.floor(s / 3600)}時間前`;
+  if (s < 86400 * 7) return `${Math.floor(s / 86400)}日前`;
+  return fmtDate(ts, false);
+}
+function safeUrl(u, allowDataImage = false) {
+  u = String(u || '').trim();
+  if (!u) return '';
+  if (allowDataImage && /^data:image\/[a-z+.-]+;base64,/i.test(u)) return u;
+  try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; }
+}
+function parseTime(t) {
+  if (!t) return 0;
+  t = String(t).trim();
+  if (/^\d+$/.test(t)) return parseInt(t, 10);
+  const m = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/i);
+  return m ? (+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+(m[3] || 0)) : 0;
+}
+function normTag(t) { return String(t || '').replace(/^[#＃]+/, '').trim().slice(0, 30); }
+function iframeSrc(html) {
+  const m = String(html || '').match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i);
+  return m ? safeUrl(m[1].replace(/&amp;/g, '&')) : '';
+}
+function hl(text, terms) {
+  text = String(text ?? '');
+  if (!terms.length) return esc(text);
+  const re = new RegExp('(' + terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+  return text.split(re).map((part, i) => (i % 2 ? `<mark>${esc(part)}</mark>` : esc(part))).join('');
+}
+function memoSnippet(memo, terms, len = 90) {
+  const text = String(memo || '').replace(/\s+/g, ' ').trim();
+  if (!text) return '';
+  let start = 0;
+  if (terms.length) {
+    const lower = text.toLowerCase();
+    let idx = -1;
+    for (const t of terms) { const i = lower.indexOf(t); if (i >= 0 && (idx < 0 || i < idx)) idx = i; }
+    if (idx > 30) start = idx - 20;
+  }
+  return (start > 0 ? '…' : '') + hl(text.slice(start, start + len), terms) + (start + len < text.length ? '…' : '');
+}
+
+/* ============================================================
+   状態と保存（LocalStorage）
+   ============================================================ */
+const state = { videos: [], categories: [...DEFAULT_CATEGORIES], settings: { view: 'grid', sort: 'added-desc', theme: null } };
+const ui = { q: '', category: 'all', service: 'all', tag: null };
+let currentList = [];
+
+const storage = (() => {
+  let ok = true, mem = null;
+  try { const k = '__vidshelf_test'; localStorage.setItem(k, '1'); localStorage.removeItem(k); } catch { ok = false; }
+  return {
+    ok,
+    get() { if (!ok) return mem; try { return localStorage.getItem(STORE_KEY); } catch { return mem; } },
+    set(v) { if (!ok) { mem = v; return true; } try { localStorage.setItem(STORE_KEY, v); return true; } catch (e) { mem = v; return e; } },
+  };
+})();
+
+function normalizeVideo(v) {
+  if (!v || typeof v !== 'object') return null;
+  const url = safeUrl(v.url);
+  if (!url) return null;
+  const parsed = parseVideoUrl(url);
+  const service = SERVICES[v.service] ? v.service : (parsed ? parsed.service : 'other');
+  const now = Date.now();
+  return {
+    id: typeof v.id === 'string' && v.id ? v.id : uid(),
+    url,
+    service,
+    videoId: v.videoId ? String(v.videoId) : (parsed && parsed.service === service ? parsed.videoId : null),
+    hash: v.hash ? String(v.hash) : null,
+    vertical: !!(v.vertical ?? (parsed && parsed.vertical)),
+    start: Math.max(0, parseInt(v.start, 10) || 0),
+    title: String(v.title || '').slice(0, 300),
+    thumbnail: safeUrl(v.thumbnail, true),
+    embed: safeUrl(v.embed),
+    author: String(v.author || '').slice(0, 120),
+    category: String(v.category || '').trim().slice(0, 24),
+    tags: Array.isArray(v.tags) ? uniq(v.tags.map(normTag).filter(Boolean)).slice(0, 20) : [],
+    memo: String(v.memo || ''),
+    favorite: !!v.favorite,
+    addedAt: Number(v.addedAt) || now,
+    updatedAt: Number(v.updatedAt) || Number(v.addedAt) || now,
+  };
+}
+
+function load() {
+  state.videos = [];
+  state.categories = [...DEFAULT_CATEGORIES];
+  const raw = storage.get();
+  if (!raw) return;
+  try {
+    const d = JSON.parse(raw);
+    if (Array.isArray(d.categories)) state.categories = uniq(d.categories.filter(s => typeof s === 'string').map(s => s.trim().slice(0, 24)).filter(Boolean));
+    if (Array.isArray(d.videos)) state.videos = d.videos.map(normalizeVideo).filter(Boolean);
+    if (d.settings && typeof d.settings === 'object') Object.assign(state.settings, d.settings);
+    state.videos.forEach(v => v.category && ensureCategory(v.category));
+  } catch (e) { console.warn('保存データを読み込めませんでした', e); }
+}
+let saveTimer = null;
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 120); }
+function saveNow() {
+  clearTimeout(saveTimer); saveTimer = null;
+  const r = storage.set(JSON.stringify({ app: 'vidshelf', version: 1, videos: state.videos, categories: state.categories, settings: state.settings }));
+  if (r !== true) toast('保存できませんでした。ブラウザの保存容量がいっぱいの可能性があります。', 'error', { duration: 6000 });
+}
+function ensureCategory(name) {
+  name = String(name || '').trim().slice(0, 24);
+  if (name && !state.categories.includes(name)) state.categories.push(name);
+  return name;
+}
+function hueOf(name) {
+  let i = state.categories.indexOf(name);
+  if (i < 0) { i = 0; for (const ch of String(name)) i = (i * 31 + ch.codePointAt(0)) >>> 0; }
+  return HUES[i % HUES.length];
+}
+
+/* ============================================================
+   URL 解析
+   ============================================================ */
+function parseVideoUrl(input) {
+  let s = String(input || '').trim();
+  if (!s) return null;
+  if (/^(sm|so|nm)\d+$/i.test(s)) s = 'https://www.nicovideo.jp/watch/' + s.toLowerCase();
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) {
+    if (/\s/.test(s) || !/^[\w-]+(\.[\w-]+)+/.test(s)) return null;
+    s = 'https://' + s;
+  }
+  let u;
+  try { u = new URL(s); } catch { return null; }
+  if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) return null;
+
+  const host = u.hostname.toLowerCase().replace(/^(www|m|music|sp)\./, '');
+  const path = u.pathname;
+  const res = { url: u.href, service: 'other', videoId: null, start: 0, vertical: false, hash: null, embed: '' };
+
+  // YouTube（標準・短縮・埋め込み・Shorts・ライブ・再生リスト）
+  if (/(^|\.)(youtube\.com|youtube-nocookie\.com)$/.test(host) || host === 'youtu.be') {
+    let id = null;
+    if (host === 'youtu.be') id = path.split('/')[1];
+    else if (u.searchParams.get('v')) id = u.searchParams.get('v');
+    else {
+      const m = path.match(/^\/(embed|shorts|live|v|e)\/([\w-]{11})/);
+      if (m) { id = m[2]; res.vertical = m[1] === 'shorts'; }
+    }
+    const tParam = u.searchParams.get('t') || u.searchParams.get('start') || (u.hash.match(/t=([\dhms]+)/) || [])[1];
+    if (id && /^[\w-]{11}$/.test(id)) {
+      res.service = 'youtube';
+      res.videoId = id;
+      res.start = parseTime(tParam);
+      res.url = res.vertical ? `https://www.youtube.com/shorts/${id}` : `https://www.youtube.com/watch?v=${id}${res.start ? `&t=${res.start}s` : ''}`;
+    } else if (u.searchParams.get('list')) {
+      const list = u.searchParams.get('list');
+      res.service = 'youtube';
+      res.url = `https://www.youtube.com/playlist?list=${encodeURIComponent(list)}`;
+      res.embed = `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(list)}`;
+    }
+    return res;
+  }
+
+  // Vimeo
+  if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+    res.service = 'vimeo';
+    const m = path.match(/(?:^|\/)(\d{5,})(?:\/([0-9a-f]{6,}))?(?:\/|$)/i);
+    if (m) { res.videoId = m[1]; res.hash = m[2] || u.searchParams.get('h') || null; }
+    const t = (u.hash.match(/t=([\dhms]+)/) || [])[1];
+    if (t) res.start = parseTime(t);
+    return res;
+  }
+
+  // TikTok（短縮URLは oEmbed で動画IDを解決）
+  if (/(^|\.)tiktok\.com$/.test(host)) {
+    res.service = 'tiktok';
+    res.vertical = true;
+    const m = path.match(/\/(?:video|v|photo|embed\/v2|embed|player\/v1)\/(\d{8,})/);
+    if (m) res.videoId = m[1];
+    return res;
+  }
+
+  // ニコニコ動画
+  if (/(^|\.)(nicovideo\.jp|nico\.ms)$/.test(host)) {
+    const m = path.match(/((?:sm|so|nm)\d+)/i);
+    if (m) {
+      res.service = 'niconico';
+      res.videoId = m[1].toLowerCase();
+      res.start = parseInt(u.searchParams.get('from'), 10) || 0;
+      res.url = `https://www.nicovideo.jp/watch/${res.videoId}`;
+    }
+    return res;
+  }
+
+  // Dailymotion
+  if (host === 'dailymotion.com' || host === 'dai.ly' || host === 'geo.dailymotion.com') {
+    const m = host === 'dai.ly' ? path.match(/^\/([a-z0-9]+)/i) : path.match(/\/video\/([a-z0-9]+)/i);
+    const id = m ? m[1] : u.searchParams.get('video');
+    if (id) {
+      res.service = 'dailymotion';
+      res.videoId = id;
+      res.start = parseInt(u.searchParams.get('start'), 10) || 0;
+      res.url = `https://www.dailymotion.com/video/${id}`;
+    }
+    return res;
+  }
+
+  // 動画ファイルへの直リンク
+  if (/\.(mp4|webm|ogv|ogg|mov|m4v)$/i.test(path)) res.service = 'video';
+  return res;
+}
+
+/* ============================================================
+   メタ情報の取得（oEmbed など）
+   ============================================================ */
+async function fetchWithTimeout(url, ms) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r;
+  } finally { clearTimeout(t); }
+}
+const fetchJSON = async (url, ms = 8000) => (await fetchWithTimeout(url, ms)).json();
+const fetchText = async (url, ms = 8000) => (await fetchWithTimeout(url, ms)).text();
+const NOEMBED = u => `https://noembed.com/embed?url=${encodeURIComponent(u)}`;
+
+async function fetchMeta(p) {
+  const out = { title: '', thumbnail: '', author: '', videoId: p.videoId, hash: p.hash, url: p.url, embed: p.embed || '', vertical: p.vertical, ok: false };
+  const take = d => {
+    if (!d || d.error) throw new Error((d && d.error) || 'no data');
+    out.title = out.title || String(d.title || '').trim();
+    out.thumbnail = out.thumbnail || safeUrl(d.thumbnail_url);
+    out.author = out.author || String(d.author_name || '').trim();
+    return d;
+  };
+  try {
+    switch (p.service) {
+      case 'youtube': {
+        if (p.videoId) out.thumbnail = `https://i.ytimg.com/vi/${p.videoId}/hqdefault.jpg`;
+        const target = p.videoId ? `https://www.youtube.com/watch?v=${p.videoId}` : p.url;
+        try { take(await fetchJSON(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(target)}`)); }
+        catch { take(await fetchJSON(NOEMBED(target))); }
+        break;
+      }
+      case 'vimeo': {
+        const d = take(await fetchJSON(`https://vimeo.com/api/oembed.json?width=640&url=${encodeURIComponent(p.url)}`));
+        if (d.video_id) out.videoId = String(d.video_id);
+        const src = iframeSrc(d.html);
+        if (src) { const h = new URL(src).searchParams.get('h'); if (h) out.hash = h; }
+        break;
+      }
+      case 'tiktok': {
+        const d = take(await fetchJSON(`https://www.tiktok.com/oembed?url=${encodeURIComponent(p.url)}`));
+        out.videoId = out.videoId || (d.embed_product_id ? String(d.embed_product_id) : '') || (String(d.html || '').match(/data-video-id="(\d+)"/) || [])[1] || null;
+        if (!out.title && out.author) out.title = `${out.author} の TikTok`;
+        if (out.videoId && d.author_unique_id && !/\/video\//.test(p.url)) out.url = `https://www.tiktok.com/@${d.author_unique_id}/video/${out.videoId}`;
+        break;
+      }
+      case 'niconico': {
+        const n = String(p.videoId).replace(/\D/g, '');
+        out.thumbnail = `https://nicovideo.cdn.nimg.jp/thumbnails/${n}/${n}.M`;
+        try {
+          // 公開API（CORS非対応の環境では失敗するため、その場合は手動入力にフォールバック）
+          const xml = await fetchText(`https://ext.nicovideo.jp/api/getthumbinfo/${p.videoId}`, 6000);
+          const doc = new DOMParser().parseFromString(xml, 'application/xml');
+          const g = sel => (doc.querySelector(sel)?.textContent || '').trim();
+          if (g('title')) { out.title = g('title'); out.author = g('user_nickname') || g('ch_name'); }
+        } catch { /* 手動入力にフォールバック */ }
+        break;
+      }
+      case 'dailymotion': {
+        out.thumbnail = `https://www.dailymotion.com/thumbnail/video/${p.videoId}`;
+        take(await fetchJSON(`https://www.dailymotion.com/services/oembed?format=json&url=${encodeURIComponent(p.url)}`));
+        break;
+      }
+      case 'video': {
+        try { out.title = decodeURIComponent(new URL(p.url).pathname.split('/').pop()).replace(/\.[a-z0-9]+$/i, ''); } catch { /* noop */ }
+        break;
+      }
+      default: {
+        // その他のサイト：noembed.com の対応プロバイダなら取得できる
+        const d = take(await fetchJSON(NOEMBED(p.url)));
+        const src = iframeSrc(d.html);
+        if (src) out.embed = src;
+      }
+    }
+  } catch (e) { out.error = e.message; }
+  out.ok = !!out.title;
+  return out;
+}
+
+async function refreshMeta(id, { silent = false, keepTitle = false } = {}) {
+  const v = byId(id);
+  if (!v) return;
+  const p = parseVideoUrl(v.url);
+  if (!p) return;
+  const m = await fetchMeta(p);
+  const cur = byId(id);
+  if (!cur) return;
+  let changed = false;
+  if (m.thumbnail && m.thumbnail !== cur.thumbnail) { cur.thumbnail = m.thumbnail; changed = true; }
+  if (!keepTitle && m.title && m.title !== cur.title) { cur.title = m.title; changed = true; }
+  if (m.author && !cur.author) { cur.author = m.author; changed = true; }
+  if (m.videoId && !cur.videoId) { cur.videoId = m.videoId; changed = true; }
+  if (changed) { save(); renderList(); if (playerDlg.open && player.id === id) renderPlayer(false); }
+  if (!silent) toast(m.ok ? '最新の情報に更新しました' : '情報を取得できませんでした', m.ok ? 'success' : 'error');
+}
+
+/* ============================================================
+   埋め込み・サムネイル
+   ============================================================ */
+function embedSrc(v) {
+  if (v.embed) return v.embed;
+  if (!v.videoId) return '';
+  const id = encodeURIComponent(v.videoId);
+  const st = v.start || 0;
+  switch (v.service) {
+    case 'youtube':     return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1${st ? `&start=${st}` : ''}`;
+    case 'vimeo':       return `https://player.vimeo.com/video/${id}?autoplay=1${v.hash ? `&h=${encodeURIComponent(v.hash)}` : ''}${st ? `#t=${st}s` : ''}`;
+    case 'tiktok':      return `https://www.tiktok.com/player/v1/${id}?autoplay=1&rel=0&description=1&music_info=1`;
+    case 'niconico':    return `https://embed.nicovideo.jp/watch/${id}?autoplay=1${st ? `&from=${st}` : ''}`;
+    case 'dailymotion': return `https://www.dailymotion.com/embed/video/${id}?autoplay=1${st ? `&start=${st}` : ''}`;
+  }
+  return '';
+}
+function thumbCandidates(v) {
+  const list = [];
+  if (v.thumbnail) list.push(v.thumbnail);
+  if (v.videoId) {
+    if (v.service === 'youtube') list.push(`https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`, `https://i.ytimg.com/vi/${v.videoId}/mqdefault.jpg`);
+    if (v.service === 'niconico') { const n = String(v.videoId).replace(/\D/g, ''); list.push(`https://nicovideo.cdn.nimg.jp/thumbnails/${n}/${n}.M`, `https://nicovideo.cdn.nimg.jp/thumbnails/${n}/${n}`); }
+    if (v.service === 'dailymotion') list.push(`https://www.dailymotion.com/thumbnail/video/${v.videoId}`);
+  }
+  return uniq(list);
+}
+function thumbHTML(v) {
+  const svc = svcOf(v);
+  const c = thumbCandidates(v);
+  let media = '';
+  if (c.length) {
+    media = (v.vertical ? `<img class="bg" src="${esc(c[0])}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '') +
+      `<img src="${esc(c[0])}" data-fb="${esc(c.slice(1).join('|'))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+  } else if (v.service === 'video' && v.url) {
+    media = `<video src="${esc(v.url)}#t=0.5" preload="metadata" muted playsinline tabindex="-1" aria-hidden="true"></video>`;
+  }
+  return `<div class="thumb${v.vertical ? ' is-vertical' : ''}" style="--svc:${svc.color}"><div class="ph">${icon('play')}<span>${esc(svc.name)}</span></div>${media}</div>`;
+}
+const svcBadge = (v, extra = '') => { const s = svcOf(v); return `<i style="--svc:${s.color}"></i>${esc(s.name)}${extra}`; };
+function catChip(name, asButton = true) {
+  const tag = asButton ? 'button' : 'span';
+  const attrs = asButton ? ` type="button" data-action="cat" data-cat="${esc(name)}" title="「${esc(name || '未分類')}」の動画を表示"` : '';
+  return name
+    ? `<${tag} class="cat-chip"${attrs} style="--h:${hueOf(name)}">${esc(name)}</${tag}>`
+    : `<${tag} class="cat-chip none"${attrs}>未分類</${tag}>`;
+}
+
+// サムネイルの読み込み失敗：候補を順に試し、それでもだめなら代替表示（期限切れURLは自動で再取得）
+const autoRefreshed = new Set();
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.closest('.thumb')) return;
+  const fb = (img.dataset.fb || '').split('|').filter(Boolean);
+  if (fb.length) { img.dataset.fb = fb.slice(1).join('|'); img.src = fb[0]; return; }
+  img.classList.add('is-broken');
+  if (img.classList.contains('bg')) return;
+  const host = img.closest('[data-id]');
+  const v = host && byId(host.dataset.id);
+  if (v && !autoRefreshed.has(v.id) && ['tiktok', 'vimeo', 'dailymotion', 'other'].includes(v.service)) {
+    autoRefreshed.add(v.id);
+    refreshMeta(v.id, { silent: true, keepTitle: true });
+  }
+}, true);
+
+/* ============================================================
+   描画
+   ============================================================ */
+const listEl = $('#list'), shelfEl = $('#shelf'), searchEl = $('#search'), searchBox = $('#searchBox');
+const serviceSel = $('#serviceFilter'), sortSel = $('#sortSelect');
+
+function counts() {
+  const c = { all: state.videos.length, fav: 0, none: 0, cat: {} };
+  for (const v of state.videos) {
+    if (v.favorite) c.fav++;
+    if (v.category) c.cat[v.category] = (c.cat[v.category] || 0) + 1; else c.none++;
+  }
+  return c;
+}
+const searchTerms = () => ui.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+
+function getFiltered() {
+  const terms = searchTerms();
+  const arr = state.videos.filter(v => {
+    if (ui.category === 'fav' && !v.favorite) return false;
+    if (ui.category === 'none' && v.category) return false;
+    if (ui.category.startsWith('cat:') && v.category !== ui.category.slice(4)) return false;
+    if (ui.service !== 'all' && v.service !== ui.service) return false;
+    if (ui.tag && !v.tags.includes(ui.tag)) return false;
+    if (terms.length) {
+      const hay = [v.title, v.memo, v.tags.join(' '), v.author].join(' ').toLowerCase();
+      if (!terms.every(t => hay.includes(t))) return false;
+    }
+    return true;
+  });
+  const coll = new Intl.Collator('ja', { numeric: true, sensitivity: 'base' });
+  const s = state.settings.sort;
+  arr.sort((a, b) =>
+    s === 'added-asc' ? a.addedAt - b.addedAt :
+    s === 'title-asc' ? coll.compare(a.title, b.title) :
+    s === 'title-desc' ? coll.compare(b.title, a.title) :
+    b.addedAt - a.addedAt);
+  return arr;
+}
+
+function renderShelf() {
+  const c = counts();
+  if (ui.category.startsWith('cat:') && !state.categories.includes(ui.category.slice(4))) ui.category = 'all';
+  const item = (key, label, n, lead) =>
+    `<button type="button" class="shelf-item" data-filter="${esc(key)}" aria-current="${ui.category === key}">${lead}<span class="shelf-label">${esc(label)}</span><span class="shelf-count">${n}</span></button>`;
+  let html = item('all', 'すべて', c.all, icon('screen')) + item('fav', 'お気に入り', c.fav, icon('star'));
+  html += `<div class="shelf-head"><span>カテゴリ</span><button type="button" class="icon-btn sm" data-shelf="cats" aria-label="カテゴリを編集" title="カテゴリを編集">${icon('edit')}</button></div>`;
+  state.categories.forEach(name => { html += item('cat:' + name, name, c.cat[name] || 0, `<span class="dot" style="--h:${hueOf(name)}"></span>`); });
+  if (c.none || ui.category === 'none') html += item('none', '未分類', c.none, '<span class="dot none"></span>');
+  html += `<button type="button" class="shelf-edit" data-shelf="cats">${icon('edit')}<span class="shelf-label">カテゴリを編集</span></button>`;
+  shelfEl.innerHTML = html;
+}
+
+function renderToolbar(arr) {
+  const heading = ui.category === 'all' ? 'すべての動画' : ui.category === 'fav' ? 'お気に入り' : ui.category === 'none' ? '未分類' : ui.category.slice(4);
+  $('#listHeading').textContent = heading;
+  const narrowed = ui.q.trim() || ui.service !== 'all' || ui.tag;
+  $('#resultCount').textContent = state.videos.length ? (narrowed ? `${arr.length}本が該当` : `${arr.length}本`) : '';
+  $('#activeFilters').innerHTML = ui.tag ? `<button type="button" class="filter-pill" data-clear="tag" title="タグの絞り込みを解除">#${esc(ui.tag)}${icon('x')}</button>` : '';
+
+  const present = uniq(state.videos.map(v => v.service));
+  if (ui.service !== 'all' && !present.includes(ui.service)) ui.service = 'all';
+  serviceSel.innerHTML = `<option value="all">すべてのサービス</option>` +
+    Object.keys(SERVICES).filter(k => present.includes(k)).map(k => `<option value="${k}">${esc(SERVICES[k].name)}</option>`).join('');
+  serviceSel.value = ui.service;
+  sortSel.value = state.settings.sort;
+}
+
+function renderList() {
+  const arr = getFiltered();
+  currentList = arr.map(v => v.id);
+  renderToolbar(arr);
+  const terms = searchTerms();
+  listEl.dataset.view = state.settings.view;
+  if (!state.videos.length) listEl.innerHTML = emptyHTML();
+  else if (!arr.length) listEl.innerHTML = `<div class="empty compact"><h2>条件に合う動画はありません</h2><p>キーワードやカテゴリ、サービスの絞り込みを変えてみてください。</p><button type="button" class="btn" data-action="clear-filters">絞り込みを解除</button></div>`;
+  else listEl.innerHTML = state.settings.view === 'table' ? tableHTML(arr, terms) : `<div class="grid">${arr.map(v => cardHTML(v, terms)).join('')}</div>`;
+}
+function renderAll() { renderShelf(); renderList(); }
+
+function cardHTML(v, terms) {
+  const memo = memoSnippet(v.memo, terms);
+  const title = v.title || '（タイトルなし）';
+  return `<article class="item" data-id="${esc(v.id)}">
+  <div class="item-media">
+    <button type="button" class="thumb-btn" data-action="play" aria-label="「${esc(title)}」を再生">
+      ${thumbHTML(v)}
+      <span class="svc-badge">${svcBadge(v)}</span>
+      <span class="play-glyph">${icon('play')}</span>
+    </button>
+    <button type="button" class="fav-btn${v.favorite ? ' on' : ''}" data-action="fav" aria-pressed="${v.favorite}" aria-label="お気に入り" title="${v.favorite ? 'お気に入りから外す' : 'お気に入りに追加'}">${icon('star')}</button>
+  </div>
+  <div class="item-body">
+    <h3 class="item-title"><a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer" data-action="play">${hl(title, terms)}</a></h3>
+    <div class="item-meta">
+      ${catChip(v.category)}
+      <time datetime="${new Date(v.addedAt).toISOString()}" title="${fmtDate(v.addedAt)} に追加">${relTime(v.addedAt)}</time>
+      ${v.author ? `<span class="author" title="${esc(v.author)}">${hl(v.author, terms)}</span>` : ''}
+      <span class="item-actions">
+        <button type="button" class="icon-btn sm" data-action="edit" aria-label="編集" title="編集">${icon('edit')}</button>
+        <button type="button" class="icon-btn sm danger" data-action="delete" aria-label="削除" title="削除">${icon('trash')}</button>
+      </span>
+    </div>
+    ${memo ? `<p class="item-memo">${memo}</p>` : ''}
+    ${v.tags.length ? `<div class="tags">${v.tags.map(t => `<button type="button" class="tag" data-action="tag" data-tag="${esc(t)}">#${hl(t, terms)}</button>`).join('')}</div>` : ''}
+  </div>
+</article>`;
+}
+
+function tableHTML(arr, terms) {
+  const s = state.settings.sort;
+  const ariaSort = key => s.startsWith(key) ? (s.endsWith('asc') ? 'ascending' : 'descending') : 'none';
+  const sortIco = key => s.startsWith(key) ? icon(s.endsWith('asc') ? 'up' : 'dn') : icon('updown', 'idle');
+  const catOptions = cur => `<option value=""${cur ? '' : ' selected'}>未分類</option>` + state.categories.map(c => `<option value="${esc(c)}"${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  const rows = arr.map((v, i) => {
+    const title = v.title || '（タイトルなし）';
+    const memo = memoSnippet(v.memo, terms, 120);
+    const sub = [
+      v.author ? `<span>${hl(v.author, terms)}</span>` : '',
+      ...v.tags.map(t => `<button type="button" class="tag" data-action="tag" data-tag="${esc(t)}">#${hl(t, terms)}</button>`),
+      memo ? `<span class="row-memo">${memo}</span>` : '',
+    ].join('');
+    return `<tr data-id="${esc(v.id)}">
+    <td class="c-num">${i + 1}</td>
+    <td class="c-thumb"><button type="button" class="mini-thumb" data-action="play" aria-label="「${esc(title)}」を再生">${thumbHTML(v)}<span class="play-glyph sm">${icon('play')}</span></button></td>
+    <td class="c-title"><a class="row-title" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer" data-action="play">${hl(title, terms)}</a>${sub ? `<div class="row-sub">${sub}</div>` : ''}</td>
+    <td class="c-svc"><span class="svc">${svcBadge(v)}</span></td>
+    <td class="c-cat"><select class="cell-select${v.category ? '' : ' none'}" data-change="category" aria-label="カテゴリを変更" style="--h:${hueOf(v.category)}">${catOptions(v.category)}</select></td>
+    <td class="c-date"><time datetime="${new Date(v.addedAt).toISOString()}">${fmtDate(v.addedAt)}</time></td>
+    <td class="c-actions"><div class="row-actions">
+      <button type="button" class="icon-btn sm" data-action="play" aria-label="再生" title="再生">${icon('play-o')}</button>
+      <button type="button" class="icon-btn sm fav${v.favorite ? ' on' : ''}" data-action="fav" aria-pressed="${v.favorite}" aria-label="お気に入り" title="${v.favorite ? 'お気に入りから外す' : 'お気に入りに追加'}">${icon('star')}</button>
+      <button type="button" class="icon-btn sm" data-action="edit" aria-label="編集" title="編集">${icon('edit')}</button>
+      <button type="button" class="icon-btn sm danger" data-action="delete" aria-label="削除" title="削除">${icon('trash')}</button>
+    </div></td>
+  </tr>`;
+  }).join('');
+  return `<div class="sheet-wrap"><table class="sheet">
+  <thead><tr>
+    <th class="c-num" scope="col">#</th>
+    <th class="c-thumb" scope="col"><span class="sr-only">サムネイル</span></th>
+    <th class="c-title" scope="col" aria-sort="${ariaSort('title')}"><button type="button" class="th-sort" data-action="sort" data-key="title">タイトル${sortIco('title')}</button></th>
+    <th class="c-svc" scope="col">サービス</th>
+    <th class="c-cat" scope="col">カテゴリ</th>
+    <th class="c-date" scope="col" aria-sort="${ariaSort('added')}"><button type="button" class="th-sort" data-action="sort" data-key="added">追加日時${sortIco('added')}</button></th>
+    <th class="c-actions" scope="col">操作</th>
+  </tr></thead>
+  <tbody>${rows}</tbody></table></div>`;
+}
+
+function emptyHTML() {
+  const svcs = ['youtube', 'vimeo', 'tiktok', 'niconico', 'dailymotion', 'video'];
+  return `<div class="empty">
+  <div class="empty-art" aria-hidden="true"><span></span><span></span><span></span></div>
+  <h2>まだ動画がありません</h2>
+  <p>動画のURLを貼り付けると、タイトルとサムネイルを自動で取り込みます。自動で取れないサイトは手入力で登録できます。</p>
+  <div class="empty-actions">
+    <button type="button" class="btn primary" data-action="add">${icon('plus')}動画を追加</button>
+    <button type="button" class="btn" data-action="samples">サンプルを3本追加</button>
+  </div>
+  <ul class="svc-list">${svcs.map(k => `<li class="svc"><i style="--svc:${SERVICES[k].color}"></i>${SERVICES[k].name}</li>`).join('')}</ul>
+  <p class="empty-tip">ページ上で Ctrl+V（Mac は ⌘V）を押すか、URLをドラッグ＆ドロップしても追加できます。</p>
+</div>`;
+}
+
+function flash(id) {
+  requestAnimationFrame(() => {
+    const el = listEl.querySelector(`[data-id="${CSS.escape(id)}"]`);
+    if (!el) return;
+    el.classList.add('is-new');
+    el.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    setTimeout(() => el.classList.remove('is-new'), 2000);
+  });
+}
+
+/* ============================================================
+   操作
+   ============================================================ */
+function setFilter(key) { ui.category = key; renderAll(); }
+function clearFilters() {
+  ui.q = ''; searchEl.value = ''; searchBox.classList.remove('has-value');
+  ui.service = 'all'; ui.tag = null; ui.category = 'all';
+  renderAll();
+}
+function toggleFav(id) {
+  const v = byId(id);
+  if (!v) return;
+  v.favorite = !v.favorite; v.updatedAt = Date.now();
+  save(); renderAll();
+  if (playerDlg.open && player.id === id) renderPlayer(false);
+}
+function removeVideo(id) {
+  const i = state.videos.findIndex(v => v.id === id);
+  if (i < 0) return;
+  const [v] = state.videos.splice(i, 1);
+  save(); renderAll();
+  toast(`「${trunc(v.title || 'タイトルなし', 26)}」を削除しました`, 'info', {
+    action: { label: '元に戻す', fn: () => {
+      if (byId(v.id)) return;
+      state.videos.splice(Math.min(i, state.videos.length), 0, v);
+      save(); renderAll(); flash(v.id);
+    } },
+  });
+}
+function setView(view) {
+  if (state.settings.view === view) return;
+  const apply = () => {
+    state.settings.view = view; save();
+    document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+    renderList();
+  };
+  if (document.startViewTransition && !reduceMotion.matches) document.startViewTransition(apply);
+  else { apply(); listEl.classList.remove('swap'); void listEl.offsetWidth; listEl.classList.add('swap'); }
+}
+function applyTheme() {
+  const t = state.settings.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.dataset.theme = t;
+  const btn = $('#themeBtn');
+  btn.innerHTML = icon(t === 'dark' ? 'sun' : 'moon');
+  btn.setAttribute('aria-label', t === 'dark' ? 'ライトモードに切り替え' : 'ダークモードに切り替え');
+  btn.title = btn.getAttribute('aria-label');
+}
+function toggleTheme() {
+  const cur = document.documentElement.dataset.theme;
+  state.settings.theme = cur === 'dark' ? 'light' : 'dark';
+  save(); applyTheme();
+}
+
+async function addSamples() {
+  const now = Date.now();
+  const items = SAMPLES.map((s, i) => {
+    const p = parseVideoUrl(s.url);
+    return normalizeVideo({ ...s, url: p.url, service: p.service, videoId: p.videoId, addedAt: now - i * 60000 });
+  });
+  const added = items.filter(v => !state.videos.some(x => x.url === v.url));
+  if (!added.length) { toast('サンプルはすでに追加されています', 'info'); return; }
+  added.forEach(v => { state.videos.push(v); ensureCategory(v.category); });
+  save(); renderAll();
+  toast(`サンプルを${added.length}本追加しました`, 'success');
+  added.forEach(v => refreshMeta(v.id, { silent: true, keepTitle: v.service !== 'vimeo' }));
+}
+
+function exportJSON() {
+  const data = JSON.stringify({ app: 'vidshelf', version: 1, exportedAt: new Date().toISOString(), categories: state.categories, videos: state.videos }, null, 2);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  const d = new Date();
+  a.download = `vidshelf-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.json`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast(`${state.videos.length}本の動画を書き出しました`, 'success');
+}
+async function importJSON(file) {
+  let d;
+  try { d = JSON.parse(await file.text()); } catch { toast('JSONとして読み込めませんでした。書き出したファイルを選んでください。', 'error'); return; }
+  const vids = (Array.isArray(d) ? d : (d.videos || [])).map(normalizeVideo).filter(Boolean);
+  const cats = Array.isArray(d.categories) ? d.categories.filter(c => typeof c === 'string') : [];
+  if (!vids.length) { toast('読み込める動画が見つかりませんでした', 'error'); return; }
+  let mode = 'merge';
+  if (state.videos.length) {
+    mode = await ask({
+      title: 'JSONを読み込む',
+      message: `${vids.length}本の動画が見つかりました。\n今の${state.videos.length}本に追加するか、置き換えるかを選んでください。`,
+      buttons: [{ label: 'キャンセル', value: null }, { label: '置き換える', value: 'replace', kind: 'danger' }, { label: '追加する', value: 'merge', kind: 'primary' }],
+    });
+    if (!mode) return;
+  }
+  let added = 0;
+  if (mode === 'replace') {
+    state.videos = vids; added = vids.length;
+    state.categories = cats.length ? uniq(cats.map(c => c.trim().slice(0, 24)).filter(Boolean)) : [...DEFAULT_CATEGORIES];
+  } else {
+    const ids = new Set(state.videos.map(v => v.id)), urls = new Set(state.videos.map(v => v.url));
+    for (const v of vids) { if (ids.has(v.id) || urls.has(v.url)) continue; state.videos.push(v); added++; }
+    cats.forEach(ensureCategory);
+  }
+  state.videos.forEach(v => v.category && ensureCategory(v.category));
+  ui.category = 'all'; ui.tag = null;
+  save(); renderAll();
+  toast(mode === 'replace' ? `${added}本の動画に置き換えました` : (added ? `${added}本の動画を追加しました` : '新しく追加する動画はありませんでした（すべて登録済み）'), added ? 'success' : 'info');
+}
+async function clearAll() {
+  if (!state.videos.length) { toast('削除する動画はありません', 'info'); return; }
+  const r = await ask({
+    title: 'すべての動画を削除しますか？',
+    message: `${state.videos.length}本の動画とメモが削除されます。カテゴリは残ります。`,
+    buttons: [{ label: 'キャンセル', value: null }, { label: 'すべて削除', value: 'ok', kind: 'danger' }],
+  });
+  if (r !== 'ok') return;
+  const backup = state.videos;
+  state.videos = [];
+  save(); renderAll();
+  toast(`${backup.length}本の動画を削除しました`, 'info', { duration: 8000, action: { label: '元に戻す', fn: () => { state.videos = backup.concat(state.videos); save(); renderAll(); } } });
+}
+
+/* ============================================================
+   ダイアログ共通
+   ============================================================ */
+const editDlg = $('#editDialog'), playerDlg = $('#playerDialog'), catDlg = $('#catDialog'), askDlg = $('#askDialog');
+const toastsEl = $('#toasts');
+const dlgStack = [];
+
+function showModal(d) {
+  if (d.open) return;
+  closeMenu();
+  d.classList.remove('closing');
+  d.showModal();
+  dlgStack.push(d);
+}
+function closeModal(d) {
+  if (!d.open || d.classList.contains('closing')) return;
+  let timer;
+  const done = () => {
+    clearTimeout(timer);
+    d.removeEventListener('animationend', onEnd);
+    d.classList.remove('closing');
+    if (d.open) d.close();
+  };
+  const onEnd = e => { if (e.target === d && /-out$/.test(e.animationName)) done(); };
+  d.addEventListener('animationend', onEnd);
+  timer = setTimeout(done, 320);
+  d.classList.add('closing');
+}
+[editDlg, playerDlg, catDlg, askDlg].forEach(d => {
+  let downOnBackdrop = false;
+  d.addEventListener('mousedown', e => { downOnBackdrop = e.target === d; });
+  d.addEventListener('click', e => {
+    if (e.target === d && downOnBackdrop) closeModal(d);
+    if (e.target.closest('[data-close]')) closeModal(d);
+  });
+  d.addEventListener('cancel', e => { e.preventDefault(); closeModal(d); });
+  d.addEventListener('close', () => {
+    const i = dlgStack.lastIndexOf(d);
+    if (i >= 0) dlgStack.splice(i, 1);
+    if (toastsEl.parentElement === d) toastHost().appendChild(toastsEl);
+  });
+});
+
+function ask({ title, message, buttons }) {
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = val => {
+      if (settled) return;
+      settled = true;
+      $('#askBtns').removeEventListener('click', onClick);
+      askDlg.removeEventListener('close', onClose);
+      resolve(val);
+    };
+    const onClick = e => {
+      const b = e.target.closest('[data-i]');
+      if (!b) return;
+      finish(buttons[+b.dataset.i].value);
+      closeModal(askDlg);
+    };
+    const onClose = () => finish(null);
+    $('#askTitle').textContent = title;
+    $('#askMsg').textContent = message;
+    $('#askBtns').innerHTML = buttons.map((b, i) =>
+      `<button type="button" class="btn ${b.kind === 'primary' ? 'primary' : b.kind === 'danger' ? 'danger-fill' : 'ghost'}" data-i="${i}">${esc(b.label)}</button>`).join('');
+    $('#askBtns').addEventListener('click', onClick);
+    askDlg.addEventListener('close', onClose);
+    showModal(askDlg);
+    const btns = $('#askBtns').querySelectorAll('button');
+    btns[btns.length - 1]?.focus();
+  });
+}
+
+/* ============================================================
+   トースト通知
+   ============================================================ */
+function toastHost() { return dlgStack.length ? dlgStack[dlgStack.length - 1] : document.body; }
+function toast(msg, type = 'info', opts = {}) {
+  const host = toastHost();
+  if (toastsEl.parentElement !== host) host.appendChild(toastsEl);
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  el.innerHTML = `${icon(type === 'success' ? 'check' : type === 'error' ? 'alert' : 'info')}<span>${esc(msg)}</span>` +
+    (opts.action ? `<button type="button" class="toast-act">${esc(opts.action.label)}</button>` : '') +
+    `<button type="button" class="icon-btn sm" aria-label="通知を閉じる" style="color:inherit;opacity:.6">${icon('x')}</button>`;
+  const remove = () => {
+    if (!el.isConnected || el.classList.contains('leaving')) return;
+    el.classList.add('leaving');
+    setTimeout(() => el.remove(), 200);
+  };
+  el.querySelector('.icon-btn').addEventListener('click', remove);
+  if (opts.action) el.querySelector('.toast-act').addEventListener('click', () => { opts.action.fn(); remove(); });
+  let timer = setTimeout(remove, opts.duration || (opts.action ? 6000 : 3200));
+  el.addEventListener('mouseenter', () => clearTimeout(timer));
+  el.addEventListener('mouseleave', () => { timer = setTimeout(remove, 2000); });
+  toastsEl.appendChild(el);
+  while (toastsEl.children.length > 4) toastsEl.firstElementChild.remove();
+}
+
+/* ============================================================
+   追加・編集ダイアログ
+   ============================================================ */
+const fUrl = $('#fUrl'), fTitle = $('#fTitle'), fThumb = $('#fThumb'), fMemo = $('#fMemo'), fEmbed = $('#fEmbed'),
+      fStart = $('#fStart'), fFav = $('#fFav'), fFetch = $('#fFetch'), fStatus = $('#fStatus'), fTagInput = $('#fTagInput');
+const ed = { id: null, parsed: null, meta: null, touchedTitle: false, touchedThumb: false, autoEmbed: '', cat: '', tags: [], lastUrl: '', seq: 0, timer: null };
+
+function setStatus(msg, kind = '') {
+  fStatus.className = 'hint' + (kind ? ' ' + kind : '');
+  const ic = kind === 'ok' ? icon('check') : kind === 'warn' ? icon('alert') : kind === 'busy' ? '<span class="spin" aria-hidden="true" style="margin-top:3px"></span>' : '';
+  fStatus.innerHTML = ic + `<span>${esc(msg)}</span>`;
+}
+function setBusy(busy) {
+  fFetch.disabled = busy;
+  fFetch.innerHTML = busy ? '<span class="spin" aria-hidden="true"></span><span>取得中</span>' : `${icon('refresh')}<span>${ed.id ? '再取得' : '情報を取得'}</span>`;
+}
+function updateServiceBadge() { /* プレビュー内のバッジとして描画 */ updatePreview(); }
+function updatePreview() {
+  const p = ed.parsed;
+  const m = ed.meta && p && ed.lastUrl === p.url ? ed.meta : null;
+  const temp = {
+    service: p ? p.service : 'other',
+    videoId: (m && m.videoId) || (p && p.videoId) || null,
+    thumbnail: safeUrl(fThumb.value, true),
+    vertical: !!(m ? m.vertical : p && p.vertical),
+    url: p ? p.url : '',
+  };
+  const box = $('#fPreview');
+  box.classList.toggle('is-empty', !p);
+  if (!p) { box.innerHTML = `<div class="thumb" style="--svc:var(--faint)"><div class="ph">${icon('play')}<span>プレビュー</span></div></div>`; return; }
+  box.innerHTML = thumbHTML(temp) + `<span class="svc-badge">${svcBadge(temp, temp.videoId ? ` <span class="vid">${esc(temp.videoId)}</span>` : '')}</span>`;
+}
+function renderCatPicker() {
+  const opts = ['', ...state.categories];
+  $('#fCats').innerHTML = opts.map(c =>
+    `<button type="button" class="pick" role="radio" aria-checked="${ed.cat === c}" data-pick="${esc(c)}">${c ? `<span class="dot" style="--h:${hueOf(c)}"></span>` : '<span class="dot none"></span>'}${esc(c || '未分類')}</button>`
+  ).join('') + `<button type="button" class="pick new" data-pick-new>${icon('plus')}新しいカテゴリ</button>`;
+}
+function renderTags() {
+  const box = $('#fTags');
+  box.querySelectorAll('.tag-chip').forEach(n => n.remove());
+  ed.tags.forEach((t, i) => {
+    const chip = document.createElement('span');
+    chip.className = 'tag-chip';
+    chip.innerHTML = `#${esc(t)}<button type="button" data-untag="${i}" aria-label="タグ「${esc(t)}」を外す">${icon('x')}</button>`;
+    box.insertBefore(chip, fTagInput);
+  });
+}
+function commitTagInput() {
+  const parts = fTagInput.value.split(/[,、，\s]+/).map(normTag).filter(Boolean);
+  if (!parts.length) { fTagInput.value = ''; return; }
+  ed.tags = uniq([...ed.tags, ...parts]).slice(0, 20);
+  fTagInput.value = '';
+  renderTags();
+}
+
+function openEditor(id = null, presetUrl = '') {
+  const v = id ? byId(id) : null;
+  ed.id = v ? v.id : null;
+  ed.seq++;
+  ed.meta = null;
+  ed.lastUrl = v ? v.url : '';
+  ed.touchedTitle = !!v;
+  ed.touchedThumb = !!v;
+  ed.autoEmbed = '';
+  ed.cat = v ? v.category : (ui.category.startsWith('cat:') ? ui.category.slice(4) : '');
+  ed.tags = v ? [...v.tags] : (ui.tag ? [ui.tag] : []);
+  $('#editTitle').textContent = v ? '動画を編集' : '動画を追加';
+  $('#fSubmit').textContent = v ? '変更を保存' : '追加する';
+  fUrl.value = v ? v.url : presetUrl;
+  fUrl.classList.remove('invalid');
+  fTitle.value = v ? v.title : '';
+  fThumb.value = v ? v.thumbnail : '';
+  fMemo.value = v ? v.memo : '';
+  fEmbed.value = v ? v.embed : '';
+  fStart.value = v && v.start ? v.start : '';
+  fFav.checked = v ? v.favorite : ui.category === 'fav';
+  fTagInput.value = '';
+  $('#fTitleField').classList.remove('needs');
+  $('#fAdvanced').open = !!(v && (v.embed || v.start));
+  ed.parsed = parseVideoUrl(fUrl.value);
+  setBusy(false);
+  setStatus(v ? 'URLを変えたときや、情報を更新したいときは「再取得」を押してください。' : DEFAULT_HINT);
+  renderCatPicker(); renderTags(); updatePreview();
+  showModal(editDlg);
+  requestAnimationFrame(() => (v ? fTitle : fUrl).focus());
+  if (presetUrl) onUrlChange(true);
+}
+
+async function onUrlChange(force = false) {
+  clearTimeout(ed.timer);
+  const raw = fUrl.value.trim();
+  const p = parseVideoUrl(raw);
+  ed.parsed = p;
+  fUrl.classList.remove('invalid');
+  if (!p) {
+    ed.meta = null;
+    setStatus(raw ? 'URLとして読み取れません。https:// から始まるアドレスを入力してください。' : (ed.id ? '' : DEFAULT_HINT), raw ? 'warn' : '');
+    updatePreview();
+    return;
+  }
+  if (!force && p.url === ed.lastUrl) { updatePreview(); return; }
+  ed.lastUrl = p.url;
+  const seq = ++ed.seq;
+  ed.meta = null;
+  updatePreview();
+  setBusy(true);
+  setStatus(`${SERVICES[p.service].name === 'その他' ? 'ページ' : SERVICES[p.service].name}から情報を取得しています…`, 'busy');
+  const m = await fetchMeta(p);
+  if (seq !== ed.seq || !editDlg.open) return;
+  setBusy(false);
+  ed.meta = m;
+
+  if (m.title && (force || !ed.touchedTitle || !fTitle.value.trim())) { fTitle.value = m.title; ed.touchedTitle = false; }
+  if (m.thumbnail && (force || !ed.touchedThumb || !fThumb.value.trim())) { fThumb.value = m.thumbnail; ed.touchedThumb = false; }
+  const emb = m.embed || '';
+  if (emb && (!fEmbed.value.trim() || fEmbed.value === ed.autoEmbed)) { fEmbed.value = emb; ed.autoEmbed = emb; }
+  else if (!emb && ed.autoEmbed && fEmbed.value === ed.autoEmbed) { fEmbed.value = ''; ed.autoEmbed = ''; }
+  if (p.start && !fStart.value) fStart.value = p.start;
+  updatePreview();
+
+  const hasThumb = !!(fThumb.value.trim() || thumbCandidates({ ...p, videoId: m.videoId || p.videoId }).length);
+  const titleOk = !!fTitle.value.trim();
+  $('#fTitleField').classList.toggle('needs', !titleOk);
+  if (m.title && hasThumb) setStatus('タイトルとサムネイルを取得しました。', 'ok');
+  else if (m.title) setStatus('タイトルを取得しました。サムネイルは必要なら画像URLを入力してください。', 'ok');
+  else if (hasThumb) setStatus('サムネイルを設定しました。タイトルは自動で取得できなかったので、入力してください。', 'warn');
+  else setStatus('このURLからは自動で取得できませんでした。タイトルとサムネイル画像のURLを入力してください。', 'warn');
+  if (!titleOk && document.activeElement !== fUrl) fTitle.focus();
+}
+
+fUrl.addEventListener('input', () => { clearTimeout(ed.timer); ed.timer = setTimeout(() => onUrlChange(false), 550); });
+fUrl.addEventListener('paste', () => setTimeout(() => onUrlChange(false), 0));
+fUrl.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); onUrlChange(true); } });
+fFetch.addEventListener('click', () => onUrlChange(true));
+fTitle.addEventListener('input', () => { ed.touchedTitle = !!fTitle.value.trim(); if (fTitle.value.trim()) $('#fTitleField').classList.remove('needs'); });
+let thumbTimer;
+fThumb.addEventListener('input', () => { ed.touchedThumb = !!fThumb.value.trim(); clearTimeout(thumbTimer); thumbTimer = setTimeout(updatePreview, 250); });
+
+$('#fTags').addEventListener('click', e => {
+  const b = e.target.closest('[data-untag]');
+  if (b) { ed.tags.splice(+b.dataset.untag, 1); renderTags(); fTagInput.focus(); return; }
+  if (e.target === e.currentTarget) fTagInput.focus();
+});
+fTagInput.addEventListener('keydown', e => {
+  if (e.isComposing) return;
+  if (e.key === 'Enter' || e.key === ',' || e.key === '、') { e.preventDefault(); commitTagInput(); }
+  else if (e.key === 'Backspace' && !fTagInput.value && ed.tags.length) { ed.tags.pop(); renderTags(); }
+});
+fTagInput.addEventListener('blur', commitTagInput);
+
+$('#fCats').addEventListener('click', e => {
+  const b = e.target.closest('[data-pick]');
+  if (b) { ed.cat = b.dataset.pick; renderCatPicker(); $('#fCats').querySelector(`[data-pick="${CSS.escape(ed.cat)}"]`)?.focus(); return; }
+  const n = e.target.closest('[data-pick-new]');
+  if (!n) return;
+  const input = document.createElement('input');
+  input.className = 'pick-input';
+  input.placeholder = 'カテゴリ名';
+  input.maxLength = 24;
+  input.setAttribute('aria-label', '新しいカテゴリ名');
+  n.replaceWith(input);
+  input.focus();
+  let done = false;
+  const commit = keep => {
+    if (done) return;
+    done = true;
+    const name = keep ? ensureCategory(input.value) : '';
+    if (name) { ed.cat = name; save(); renderShelf(); }
+    renderCatPicker();
+  };
+  input.addEventListener('keydown', ev => {
+    if (ev.isComposing) return;
+    if (ev.key === 'Enter') { ev.preventDefault(); commit(true); }
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); commit(false); }
+  });
+  input.addEventListener('blur', () => commit(true));
+});
+
+$('#editForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const raw = fUrl.value.trim();
+  const p = parseVideoUrl(raw);
+  if (!p) {
+    fUrl.classList.add('invalid');
+    setStatus('動画のURLを入力してください。', 'warn');
+    fUrl.focus();
+    return;
+  }
+  commitTagInput();
+  const m = ed.meta && ed.lastUrl === p.url ? ed.meta : null;
+  const existing = ed.id ? byId(ed.id) : null;
+  const sameUrl = !!existing && existing.url === p.url;
+  const videoId = (m && m.videoId) || p.videoId || (sameUrl ? existing.videoId : null);
+
+  if (!existing) {
+    const dup = state.videos.find(v => v.url === p.url || (videoId && v.service === p.service && v.videoId === videoId));
+    if (dup) {
+      const r = await ask({
+        title: 'この動画は登録済みです',
+        message: `「${trunc(dup.title, 40)}」として登録されています。`,
+        buttons: [{ label: 'キャンセル', value: null }, { label: '登録済みの動画を開く', value: 'open' }, { label: '重複して追加', value: 'add', kind: 'primary' }],
+      });
+      if (r === 'open') { closeModal(editDlg); openPlayer(dup.id); return; }
+      if (r !== 'add') return;
+    }
+  }
+
+  let embed = fEmbed.value.trim();
+  if (/<iframe/i.test(embed)) embed = iframeSrc(embed);
+  embed = safeUrl(embed);
+  const svcName = SERVICES[p.service].name;
+  let fallbackTitle = videoId ? `${svcName} ${videoId}` : '';
+  if (!fallbackTitle) { try { fallbackTitle = new URL(p.url).hostname; } catch { fallbackTitle = p.url; } }
+
+  const before = existing ? { url: existing.url, embed: existing.embed, start: existing.start } : null;
+  const v = existing || { id: uid(), addedAt: Date.now() };
+  Object.assign(v, {
+    url: (m && m.url) || p.url,
+    service: p.service,
+    videoId,
+    hash: (m && m.hash) || p.hash || (sameUrl ? existing.hash : null),
+    vertical: m ? !!m.vertical : (sameUrl ? existing.vertical : !!p.vertical),
+    start: Math.max(0, parseInt(fStart.value, 10) || 0),
+    title: fTitle.value.trim() || fallbackTitle,
+    thumbnail: safeUrl(fThumb.value, true),
+    embed,
+    author: (m && m.author) || (sameUrl ? existing.author : '') || '',
+    category: ed.cat,
+    tags: [...ed.tags],
+    memo: fMemo.value,
+    favorite: fFav.checked,
+    updatedAt: Date.now(),
+  });
+  if (!existing) state.videos.unshift(v);
+  if (v.category) ensureCategory(v.category);
+  save();
+  closeModal(editDlg);
+  renderAll();
+  toast(existing ? '変更を保存しました' : `「${trunc(v.title, 28)}」を追加しました`, 'success');
+  if (!existing) flash(v.id);
+  if (playerDlg.open && player.id === v.id) {
+    const stageChanged = !before || before.url !== v.url || before.embed !== v.embed || before.start !== v.start;
+    renderPlayer(stageChanged);
+  }
+});
+
+/* ============================================================
+   再生（モーダル）
+   ============================================================ */
+const pStage = $('#pStage'), pStageWrap = $('#pStageWrap'), pMemo = $('#pMemo'), pSaved = $('#pSaved');
+const player = { id: null, list: [], memoTimer: null, dirty: false };
+
+function openPlayer(id) {
+  if (!byId(id)) return;
+  player.list = currentList.includes(id) ? currentList.slice() : [id];
+  player.id = id;
+  renderPlayer(true);
+  showModal(playerDlg);
+}
+function renderPlayer(reloadStage = true) {
+  const v = byId(player.id);
+  if (!v) { closeModal(playerDlg); return; }
+  if (reloadStage) {
+    const src = embedSrc(v);
+    pStageWrap.classList.toggle('is-vertical', !!v.vertical);
+    if (v.service === 'video' && !v.embed) {
+      pStage.innerHTML = `<video src="${esc(v.url)}${v.start ? `#t=${v.start}` : ''}" controls autoplay playsinline></video>`;
+    } else if (src) {
+      pStage.innerHTML = `<iframe src="${esc(src)}" title="${esc(v.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    } else {
+      pStageWrap.classList.remove('is-vertical');
+      pStage.innerHTML = `<div class="no-embed">${thumbHTML({ ...v, vertical: false })}
+        <div class="no-embed-msg">
+          <p>この動画はここでは再生できません。</p>
+          <p class="sub">元のページで開くか、編集画面の「詳細設定」で埋め込みプレイヤーのURLを指定してください。</p>
+          <div class="row">
+            <a class="btn primary" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${icon('external')}元のページで開く</a>
+            <button type="button" class="btn" data-player="edit">埋め込みURLを設定</button>
+          </div>
+        </div></div>`;
+    }
+  }
+  $('#pSvc').innerHTML = svcBadge(v);
+  $('#pTitle').textContent = v.title || '（タイトルなし）';
+  $('#pMeta').innerHTML = (v.author ? `<span>${esc(v.author)}</span>` : '') + `<span>${fmtDate(v.addedAt)} に追加</span>`;
+  $('#pTags').innerHTML = catChip(v.category, false) + v.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('');
+  if (reloadStage || document.activeElement !== pMemo) { pMemo.value = v.memo; pSaved.textContent = ''; pSaved.classList.remove('ok'); }
+  $('#pOpen').href = v.url;
+  const fav = $('#pFav');
+  fav.classList.toggle('on', v.favorite);
+  fav.setAttribute('aria-pressed', String(v.favorite));
+  fav.querySelector('span').textContent = v.favorite ? 'お気に入り済み' : 'お気に入り';
+  const idx = player.list.indexOf(v.id);
+  $('#pPrev').disabled = idx <= 0;
+  $('#pNext').disabled = idx < 0 || idx >= player.list.length - 1;
+  $('#pPos').textContent = player.list.length > 1 && idx >= 0 ? `${idx + 1} / ${player.list.length}` : '';
+}
+function commitMemo() {
+  const v = byId(player.id);
+  if (!v) return;
+  if (v.memo !== pMemo.value) { v.memo = pMemo.value; v.updatedAt = Date.now(); save(); player.dirty = true; }
+  pSaved.textContent = '保存しました';
+  pSaved.classList.add('ok');
+}
+function flushMemo() { if (player.memoTimer) { clearTimeout(player.memoTimer); player.memoTimer = null; commitMemo(); } }
+function stepPlayer(d) {
+  const i = player.list.indexOf(player.id) + d;
+  if (i < 0 || i >= player.list.length) return;
+  flushMemo();
+  player.id = player.list[i];
+  renderPlayer(true);
+}
+pMemo.addEventListener('input', () => {
+  pSaved.textContent = '入力中…';
+  pSaved.classList.remove('ok');
+  clearTimeout(player.memoTimer);
+  player.memoTimer = setTimeout(() => { player.memoTimer = null; commitMemo(); }, 600);
+});
+pMemo.addEventListener('blur', flushMemo);
+$('#pPrev').addEventListener('click', () => stepPlayer(-1));
+$('#pNext').addEventListener('click', () => stepPlayer(1));
+$('#pFav').addEventListener('click', () => toggleFav(player.id));
+$('#pEdit').addEventListener('click', () => { flushMemo(); openEditor(player.id); });
+$('#pDelete').addEventListener('click', () => {
+  flushMemo();
+  const id = player.id;
+  const i = player.list.indexOf(id);
+  player.list.splice(i, 1);
+  removeVideo(id);
+  if (player.list.length) { player.id = player.list[Math.min(i, player.list.length - 1)]; renderPlayer(true); }
+  else closeModal(playerDlg);
+});
+pStage.addEventListener('click', e => { if (e.target.closest('[data-player="edit"]')) openEditor(player.id); });
+playerDlg.addEventListener('keydown', e => {
+  if (isTyping(e.target) || e.altKey || e.metaKey || e.ctrlKey || dlgStack[dlgStack.length - 1] !== playerDlg) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); stepPlayer(-1); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); stepPlayer(1); }
+});
+playerDlg.addEventListener('close', () => {
+  flushMemo();
+  pStage.innerHTML = '';
+  if (player.dirty) { player.dirty = false; renderList(); }
+});
+
+/* ============================================================
+   カテゴリ管理
+   ============================================================ */
+const catListEl = $('#catList');
+function renderCatList() {
+  const c = counts().cat;
+  const n = state.categories.length;
+  catListEl.innerHTML = n ? state.categories.map((name, i) => `<li class="cat-row" data-i="${i}">
+    <span class="dot" style="--h:${hueOf(name)}"></span>
+    <input class="input sm" value="${esc(name)}" data-old="${esc(name)}" maxlength="24" aria-label="カテゴリ名">
+    <span class="cat-count">${c[name] || 0}本</span>
+    <button type="button" class="icon-btn sm" data-cat="up" aria-label="上へ移動" ${i === 0 ? 'disabled' : ''}>${icon('up')}</button>
+    <button type="button" class="icon-btn sm" data-cat="down" aria-label="下へ移動" ${i === n - 1 ? 'disabled' : ''}>${icon('dn')}</button>
+    <button type="button" class="icon-btn sm danger" data-cat="del" aria-label="「${esc(name)}」を削除">${icon('trash')}</button>
+  </li>`).join('') : '<li class="cat-empty">カテゴリはまだありません。下の欄から追加できます。</li>';
+}
+function openCats() { renderCatList(); showModal(catDlg); }
+catListEl.addEventListener('change', e => {
+  const input = e.target.closest('input[data-old]');
+  if (!input) return;
+  const old = input.dataset.old;
+  const neu = input.value.trim().slice(0, 24);
+  if (!neu || neu === old) { input.value = old; return; }
+  if (state.categories.includes(neu)) { toast(`「${neu}」はすでにあります`, 'error'); input.value = old; return; }
+  state.categories[state.categories.indexOf(old)] = neu;
+  state.videos.forEach(v => { if (v.category === old) v.category = neu; });
+  if (ui.category === 'cat:' + old) ui.category = 'cat:' + neu;
+  input.dataset.old = neu;
+  save(); renderAll();
+  toast(`「${old}」を「${neu}」に変更しました`, 'success');
+});
+catListEl.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) { e.preventDefault(); e.target.blur(); } });
+catListEl.addEventListener('click', async e => {
+  const b = e.target.closest('[data-cat]');
+  if (!b) return;
+  const i = +b.closest('[data-i]').dataset.i;
+  const name = state.categories[i];
+  if (b.dataset.cat === 'up' || b.dataset.cat === 'down') {
+    const j = b.dataset.cat === 'up' ? i - 1 : i + 1;
+    [state.categories[i], state.categories[j]] = [state.categories[j], state.categories[i]];
+    save(); renderAll(); renderCatList();
+    catListEl.querySelector(`[data-i="${j}"] [data-cat="${b.dataset.cat}"]:not([disabled])`)?.focus();
+    return;
+  }
+  const n = counts().cat[name] || 0;
+  if (n) {
+    const r = await ask({
+      title: `「${name}」を削除しますか？`,
+      message: `このカテゴリの動画${n}本は「未分類」に移ります。動画そのものは削除されません。`,
+      buttons: [{ label: 'キャンセル', value: null }, { label: '削除', value: 'ok', kind: 'danger' }],
+    });
+    if (r !== 'ok') return;
+  }
+  state.categories.splice(state.categories.indexOf(name), 1);
+  state.videos.forEach(v => { if (v.category === name) v.category = ''; });
+  if (ui.category === 'cat:' + name) ui.category = 'all';
+  save(); renderAll(); renderCatList();
+  toast(`「${name}」を削除しました`, 'info');
+});
+$('#catAddForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const input = $('#catNew');
+  const name = input.value.trim().slice(0, 24);
+  if (!name) return;
+  if (state.categories.includes(name)) { toast(`「${name}」はすでにあります`, 'error'); return; }
+  ensureCategory(name);
+  input.value = '';
+  save(); renderAll(); renderCatList();
+  input.focus();
+});
+
+/* ============================================================
+   メニュー
+   ============================================================ */
+const menuBtn = $('#menuBtn'), menuEl = $('#menu');
+function openMenu() { menuEl.hidden = false; menuBtn.setAttribute('aria-expanded', 'true'); menuEl.querySelector('button')?.focus(); }
+function closeMenu(focusBtn = false) {
+  if (menuEl.hidden) return;
+  menuEl.hidden = true; menuBtn.setAttribute('aria-expanded', 'false');
+  if (focusBtn) menuBtn.focus();
+}
+menuBtn.addEventListener('click', () => (menuEl.hidden ? openMenu() : closeMenu()));
+menuEl.addEventListener('keydown', e => {
+  const items = [...menuEl.querySelectorAll('button')];
+  const i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+  if (e.key === 'Escape') { e.preventDefault(); closeMenu(true); }
+  if (e.key === 'Tab') closeMenu();
+});
+menuEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-menu]');
+  if (!b) return;
+  closeMenu();
+  ({
+    cats: openCats,
+    export: exportJSON,
+    import: () => $('#importFile').click(),
+    samples: addSamples,
+    clear: clearAll,
+  })[b.dataset.menu]?.();
+});
+document.addEventListener('click', e => { if (!menuEl.hidden && !e.target.closest('.menu-wrap')) closeMenu(); });
+$('#importFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) importJSON(f); e.target.value = ''; });
+
+/* ============================================================
+   イベント
+   ============================================================ */
+listEl.addEventListener('click', e => {
+  const el = e.target.closest('[data-action]');
+  if (!el || !listEl.contains(el)) return;
+  const id = el.closest('[data-id]')?.dataset.id;
+  switch (el.dataset.action) {
+    case 'play':
+      if (el.tagName === 'A' && (e.metaKey || e.ctrlKey || e.shiftKey)) return; // 新しいタブで開く
+      e.preventDefault(); openPlayer(id); break;
+    case 'edit': openEditor(id); break;
+    case 'delete': removeVideo(id); break;
+    case 'fav': toggleFav(id); break;
+    case 'cat': setFilter(el.dataset.cat ? 'cat:' + el.dataset.cat : 'none'); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
+    case 'tag': ui.tag = el.dataset.tag; renderAll(); break;
+    case 'add': openEditor(); break;
+    case 'samples': addSamples(); break;
+    case 'clear-filters': clearFilters(); break;
+    case 'sort': {
+      const s = state.settings.sort;
+      state.settings.sort = el.dataset.key === 'title' ? (s === 'title-asc' ? 'title-desc' : 'title-asc') : (s === 'added-desc' ? 'added-asc' : 'added-desc');
+      save(); renderList();
+      listEl.querySelector(`[data-action="sort"][data-key="${el.dataset.key}"]`)?.focus();
+      break;
+    }
+  }
+});
+listEl.addEventListener('change', e => {
+  const sel = e.target.closest('[data-change="category"]');
+  if (!sel) return;
+  const v = byId(sel.closest('[data-id]').dataset.id);
+  if (!v) return;
+  v.category = sel.value; v.updatedAt = Date.now();
+  save(); renderAll();
+  toast(`カテゴリを「${v.category || '未分類'}」に変更しました`, 'success');
+});
+shelfEl.addEventListener('click', e => {
+  const f = e.target.closest('[data-filter]');
+  if (f) { setFilter(f.dataset.filter); return; }
+  if (e.target.closest('[data-shelf="cats"]')) openCats();
+});
+$('#activeFilters').addEventListener('click', e => { if (e.target.closest('[data-clear="tag"]')) { ui.tag = null; renderAll(); } });
+$('#brandLink').addEventListener('click', e => { e.preventDefault(); clearFilters(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+let searchTimer;
+searchEl.addEventListener('input', () => {
+  searchBox.classList.toggle('has-value', !!searchEl.value);
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { ui.q = searchEl.value; renderList(); }, 60);
+});
+searchEl.addEventListener('keydown', e => { if (e.key === 'Escape') { searchEl.value = ''; ui.q = ''; searchBox.classList.remove('has-value'); renderList(); searchEl.blur(); } });
+$('#searchClear').addEventListener('click', () => { searchEl.value = ''; ui.q = ''; searchBox.classList.remove('has-value'); renderList(); searchEl.focus(); });
+serviceSel.addEventListener('change', () => { ui.service = serviceSel.value; renderList(); });
+sortSel.addEventListener('change', () => { state.settings.sort = sortSel.value; save(); renderList(); });
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+$('#themeBtn').addEventListener('click', toggleTheme);
+$('#addBtn').addEventListener('click', () => openEditor());
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (!state.settings.theme) applyTheme(); });
+
+// キーボードショートカット
+document.addEventListener('keydown', e => {
+  if (dlgStack.length || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (isTyping(e.target)) return;
+  if (e.key === '/') { e.preventDefault(); searchEl.focus(); searchEl.select(); }
+  else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openEditor(); }
+  else if (e.key === 'Escape') closeMenu(true);
+});
+
+// ページ上での貼り付け → 追加ダイアログ
+document.addEventListener('paste', e => {
+  if (dlgStack.length || isTyping(e.target)) return;
+  const text = (e.clipboardData || window.clipboardData)?.getData('text')?.trim();
+  if (text && /^https?:\/\/\S+$/i.test(text) && parseVideoUrl(text)) { e.preventDefault(); openEditor(null, text); }
+});
+
+// URL のドラッグ＆ドロップ
+let dragDepth = 0;
+const dragHasLink = e => [...(e.dataTransfer?.types || [])].some(t => t === 'text/uri-list' || t === 'text/plain');
+window.addEventListener('dragenter', e => { if (dlgStack.length || !dragHasLink(e)) return; dragDepth++; document.body.classList.add('is-dragging'); });
+window.addEventListener('dragover', e => { if (!dlgStack.length && dragHasLink(e)) e.preventDefault(); });
+window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove('is-dragging'); });
+window.addEventListener('drop', e => {
+  dragDepth = 0;
+  document.body.classList.remove('is-dragging');
+  if (dlgStack.length) return;
+  const uri = (e.dataTransfer.getData('text/uri-list') || '').split(/\r?\n/).find(l => l && !l.startsWith('#')) || e.dataTransfer.getData('text/plain');
+  if (!uri) return;
+  e.preventDefault();
+  const url = uri.trim();
+  if (parseVideoUrl(url)) openEditor(null, url);
+  else toast('ドロップされた内容をURLとして読み取れませんでした', 'error');
+});
+
+// 別タブでの変更を反映
+window.addEventListener('storage', e => {
+  if (e.key !== STORE_KEY) return;
+  load(); applyTheme(); renderAll();
+});
+window.addEventListener('pagehide', () => { if (saveTimer) saveNow(); });
+
+/* ============================================================
+   起動
+   ============================================================ */
+load();
+applyTheme();
+document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === state.settings.view)));
+renderAll();
+if (!storage.ok) toast('この環境ではブラウザに保存できないため、ページを閉じると登録内容は消えます。', 'error', { duration: 8000 });
+setInterval(() => { if (state.settings.view === 'grid' && !dlgStack.length) listEl.querySelectorAll('.item time[datetime]').forEach(t => { t.textContent = relTime(Date.parse(t.getAttribute('datetime'))); }); }, 60000);
+})();
+</script>
+</body>
+</html>
